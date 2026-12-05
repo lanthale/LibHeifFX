@@ -20,6 +20,10 @@ import static java.lang.foreign.MemoryLayout.PathElement.*;
  *     int (*read)(void *, size_t, void *);
  *     int (*seek)(int64_t, void *);
  *     enum heif_reader_grow_status (*wait_for_file_size)(int64_t, void *);
+ *     heif_reader_range_request_result (*request_range)(uint64_t, uint64_t, void *);
+ *     void (*preload_range_hint)(uint64_t, uint64_t, void *);
+ *     void (*release_file_range)(uint64_t, uint64_t, void *);
+ *     void (*release_error_msg)(const char *);
  * }
  * }
  */
@@ -35,7 +39,11 @@ public class heif_reader {
         heif_h.C_POINTER.withName("get_position"),
         heif_h.C_POINTER.withName("read"),
         heif_h.C_POINTER.withName("seek"),
-        heif_h.C_POINTER.withName("wait_for_file_size")
+        heif_h.C_POINTER.withName("wait_for_file_size"),
+        heif_h.C_POINTER.withName("request_range"),
+        heif_h.C_POINTER.withName("preload_range_hint"),
+        heif_h.C_POINTER.withName("release_file_range"),
+        heif_h.C_POINTER.withName("release_error_msg")
     ).withName("heif_reader");
 
     /**
@@ -57,7 +65,7 @@ public class heif_reader {
         return reader_api_version$LAYOUT;
     }
 
-    private static final long reader_api_version$OFFSET = 0;
+    private static final long reader_api_version$OFFSET = $LAYOUT.byteOffset(groupElement("reader_api_version"));
 
     /**
      * Offset for field:
@@ -94,9 +102,9 @@ public class heif_reader {
      * int64_t (*get_position)(void *)
      * }
      */
-    public static class get_position {
+    public final static class get_position {
 
-        get_position() {
+        private get_position() {
             // Should not be called directly
         }
 
@@ -134,9 +142,11 @@ public class heif_reader {
         /**
          * Invoke the upcall stub {@code funcPtr}, with given parameters
          */
-        public static long invoke(MemorySegment funcPtr,MemorySegment _x0) {
+        public static long invoke(MemorySegment funcPtr, MemorySegment _x0) {
             try {
                 return (long) DOWN$MH.invokeExact(funcPtr, _x0);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
             } catch (Throwable ex$) {
                 throw new AssertionError("should not reach here", ex$);
             }
@@ -155,7 +165,7 @@ public class heif_reader {
         return get_position$LAYOUT;
     }
 
-    private static final long get_position$OFFSET = 8;
+    private static final long get_position$OFFSET = $LAYOUT.byteOffset(groupElement("get_position"));
 
     /**
      * Offset for field:
@@ -192,9 +202,9 @@ public class heif_reader {
      * int (*read)(void *, size_t, void *)
      * }
      */
-    public static class read {
+    public final static class read {
 
-        read() {
+        private read() {
             // Should not be called directly
         }
 
@@ -208,7 +218,7 @@ public class heif_reader {
         private static final FunctionDescriptor $DESC = FunctionDescriptor.of(
             heif_h.C_INT,
             heif_h.C_POINTER,
-            heif_h.C_LONG_LONG,
+            heif_h.C_LONG,
             heif_h.C_POINTER
         );
 
@@ -234,9 +244,11 @@ public class heif_reader {
         /**
          * Invoke the upcall stub {@code funcPtr}, with given parameters
          */
-        public static int invoke(MemorySegment funcPtr,MemorySegment _x0, long _x1, MemorySegment _x2) {
+        public static int invoke(MemorySegment funcPtr, MemorySegment _x0, long _x1, MemorySegment _x2) {
             try {
                 return (int) DOWN$MH.invokeExact(funcPtr, _x0, _x1, _x2);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
             } catch (Throwable ex$) {
                 throw new AssertionError("should not reach here", ex$);
             }
@@ -255,7 +267,7 @@ public class heif_reader {
         return read$LAYOUT;
     }
 
-    private static final long read$OFFSET = 16;
+    private static final long read$OFFSET = $LAYOUT.byteOffset(groupElement("read"));
 
     /**
      * Offset for field:
@@ -292,9 +304,9 @@ public class heif_reader {
      * int (*seek)(int64_t, void *)
      * }
      */
-    public static class seek {
+    public final static class seek {
 
-        seek() {
+        private seek() {
             // Should not be called directly
         }
 
@@ -333,9 +345,11 @@ public class heif_reader {
         /**
          * Invoke the upcall stub {@code funcPtr}, with given parameters
          */
-        public static int invoke(MemorySegment funcPtr,long _x0, MemorySegment _x1) {
+        public static int invoke(MemorySegment funcPtr, long _x0, MemorySegment _x1) {
             try {
                 return (int) DOWN$MH.invokeExact(funcPtr, _x0, _x1);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
             } catch (Throwable ex$) {
                 throw new AssertionError("should not reach here", ex$);
             }
@@ -354,7 +368,7 @@ public class heif_reader {
         return seek$LAYOUT;
     }
 
-    private static final long seek$OFFSET = 24;
+    private static final long seek$OFFSET = $LAYOUT.byteOffset(groupElement("seek"));
 
     /**
      * Offset for field:
@@ -391,9 +405,9 @@ public class heif_reader {
      * enum heif_reader_grow_status (*wait_for_file_size)(int64_t, void *)
      * }
      */
-    public static class wait_for_file_size {
+    public final static class wait_for_file_size {
 
-        wait_for_file_size() {
+        private wait_for_file_size() {
             // Should not be called directly
         }
 
@@ -432,9 +446,11 @@ public class heif_reader {
         /**
          * Invoke the upcall stub {@code funcPtr}, with given parameters
          */
-        public static int invoke(MemorySegment funcPtr,long _x0, MemorySegment _x1) {
+        public static int invoke(MemorySegment funcPtr, long _x0, MemorySegment _x1) {
             try {
                 return (int) DOWN$MH.invokeExact(funcPtr, _x0, _x1);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
             } catch (Throwable ex$) {
                 throw new AssertionError("should not reach here", ex$);
             }
@@ -453,7 +469,7 @@ public class heif_reader {
         return wait_for_file_size$LAYOUT;
     }
 
-    private static final long wait_for_file_size$OFFSET = 32;
+    private static final long wait_for_file_size$OFFSET = $LAYOUT.byteOffset(groupElement("wait_for_file_size"));
 
     /**
      * Offset for field:
@@ -486,6 +502,409 @@ public class heif_reader {
     }
 
     /**
+     * {@snippet lang=c :
+     * heif_reader_range_request_result (*request_range)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public final static class request_range {
+
+        private request_range() {
+            // Should not be called directly
+        }
+
+        /**
+         * The function pointer signature, expressed as a functional interface
+         */
+        public interface Function {
+            MemorySegment apply(long _x0, long _x1, MemorySegment _x2);
+        }
+
+        private static final FunctionDescriptor $DESC = FunctionDescriptor.of(
+            heif_reader_range_request_result.layout(),
+            heif_h.C_LONG_LONG,
+            heif_h.C_LONG_LONG,
+            heif_h.C_POINTER
+        );
+
+        /**
+         * The descriptor of this function pointer
+         */
+        public static FunctionDescriptor descriptor() {
+            return $DESC;
+        }
+
+        private static final MethodHandle UP$MH = heif_h.upcallHandle(request_range.Function.class, "apply", $DESC);
+
+        /**
+         * Allocates a new upcall stub, whose implementation is defined by {@code fi}.
+         * The lifetime of the returned segment is managed by {@code arena}
+         */
+        public static MemorySegment allocate(request_range.Function fi, Arena arena) {
+            return Linker.nativeLinker().upcallStub(UP$MH.bindTo(fi), $DESC, arena);
+        }
+
+        private static final MethodHandle DOWN$MH = Linker.nativeLinker().downcallHandle($DESC);
+
+        /**
+         * Invoke the upcall stub {@code funcPtr}, with given parameters
+         */
+        public static MemorySegment invoke(MemorySegment funcPtr, SegmentAllocator alloc, long _x0, long _x1, MemorySegment _x2) {
+            try {
+                return (MemorySegment) DOWN$MH.invokeExact(funcPtr, alloc, _x0, _x1, _x2);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
+            } catch (Throwable ex$) {
+                throw new AssertionError("should not reach here", ex$);
+            }
+        }
+    }
+
+    private static final AddressLayout request_range$LAYOUT = (AddressLayout)$LAYOUT.select(groupElement("request_range"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * heif_reader_range_request_result (*request_range)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static final AddressLayout request_range$layout() {
+        return request_range$LAYOUT;
+    }
+
+    private static final long request_range$OFFSET = $LAYOUT.byteOffset(groupElement("request_range"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * heif_reader_range_request_result (*request_range)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static final long request_range$offset() {
+        return request_range$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * heif_reader_range_request_result (*request_range)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static MemorySegment request_range(MemorySegment struct) {
+        return struct.get(request_range$LAYOUT, request_range$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * heif_reader_range_request_result (*request_range)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static void request_range(MemorySegment struct, MemorySegment fieldValue) {
+        struct.set(request_range$LAYOUT, request_range$OFFSET, fieldValue);
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void (*preload_range_hint)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public final static class preload_range_hint {
+
+        private preload_range_hint() {
+            // Should not be called directly
+        }
+
+        /**
+         * The function pointer signature, expressed as a functional interface
+         */
+        public interface Function {
+            void apply(long _x0, long _x1, MemorySegment _x2);
+        }
+
+        private static final FunctionDescriptor $DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_LONG_LONG,
+            heif_h.C_LONG_LONG,
+            heif_h.C_POINTER
+        );
+
+        /**
+         * The descriptor of this function pointer
+         */
+        public static FunctionDescriptor descriptor() {
+            return $DESC;
+        }
+
+        private static final MethodHandle UP$MH = heif_h.upcallHandle(preload_range_hint.Function.class, "apply", $DESC);
+
+        /**
+         * Allocates a new upcall stub, whose implementation is defined by {@code fi}.
+         * The lifetime of the returned segment is managed by {@code arena}
+         */
+        public static MemorySegment allocate(preload_range_hint.Function fi, Arena arena) {
+            return Linker.nativeLinker().upcallStub(UP$MH.bindTo(fi), $DESC, arena);
+        }
+
+        private static final MethodHandle DOWN$MH = Linker.nativeLinker().downcallHandle($DESC);
+
+        /**
+         * Invoke the upcall stub {@code funcPtr}, with given parameters
+         */
+        public static void invoke(MemorySegment funcPtr, long _x0, long _x1, MemorySegment _x2) {
+            try {
+                 DOWN$MH.invokeExact(funcPtr, _x0, _x1, _x2);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
+            } catch (Throwable ex$) {
+                throw new AssertionError("should not reach here", ex$);
+            }
+        }
+    }
+
+    private static final AddressLayout preload_range_hint$LAYOUT = (AddressLayout)$LAYOUT.select(groupElement("preload_range_hint"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * void (*preload_range_hint)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static final AddressLayout preload_range_hint$layout() {
+        return preload_range_hint$LAYOUT;
+    }
+
+    private static final long preload_range_hint$OFFSET = $LAYOUT.byteOffset(groupElement("preload_range_hint"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * void (*preload_range_hint)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static final long preload_range_hint$offset() {
+        return preload_range_hint$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * void (*preload_range_hint)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static MemorySegment preload_range_hint(MemorySegment struct) {
+        return struct.get(preload_range_hint$LAYOUT, preload_range_hint$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * void (*preload_range_hint)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static void preload_range_hint(MemorySegment struct, MemorySegment fieldValue) {
+        struct.set(preload_range_hint$LAYOUT, preload_range_hint$OFFSET, fieldValue);
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void (*release_file_range)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public final static class release_file_range {
+
+        private release_file_range() {
+            // Should not be called directly
+        }
+
+        /**
+         * The function pointer signature, expressed as a functional interface
+         */
+        public interface Function {
+            void apply(long _x0, long _x1, MemorySegment _x2);
+        }
+
+        private static final FunctionDescriptor $DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_LONG_LONG,
+            heif_h.C_LONG_LONG,
+            heif_h.C_POINTER
+        );
+
+        /**
+         * The descriptor of this function pointer
+         */
+        public static FunctionDescriptor descriptor() {
+            return $DESC;
+        }
+
+        private static final MethodHandle UP$MH = heif_h.upcallHandle(release_file_range.Function.class, "apply", $DESC);
+
+        /**
+         * Allocates a new upcall stub, whose implementation is defined by {@code fi}.
+         * The lifetime of the returned segment is managed by {@code arena}
+         */
+        public static MemorySegment allocate(release_file_range.Function fi, Arena arena) {
+            return Linker.nativeLinker().upcallStub(UP$MH.bindTo(fi), $DESC, arena);
+        }
+
+        private static final MethodHandle DOWN$MH = Linker.nativeLinker().downcallHandle($DESC);
+
+        /**
+         * Invoke the upcall stub {@code funcPtr}, with given parameters
+         */
+        public static void invoke(MemorySegment funcPtr, long _x0, long _x1, MemorySegment _x2) {
+            try {
+                 DOWN$MH.invokeExact(funcPtr, _x0, _x1, _x2);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
+            } catch (Throwable ex$) {
+                throw new AssertionError("should not reach here", ex$);
+            }
+        }
+    }
+
+    private static final AddressLayout release_file_range$LAYOUT = (AddressLayout)$LAYOUT.select(groupElement("release_file_range"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * void (*release_file_range)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static final AddressLayout release_file_range$layout() {
+        return release_file_range$LAYOUT;
+    }
+
+    private static final long release_file_range$OFFSET = $LAYOUT.byteOffset(groupElement("release_file_range"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * void (*release_file_range)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static final long release_file_range$offset() {
+        return release_file_range$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * void (*release_file_range)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static MemorySegment release_file_range(MemorySegment struct) {
+        return struct.get(release_file_range$LAYOUT, release_file_range$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * void (*release_file_range)(uint64_t, uint64_t, void *)
+     * }
+     */
+    public static void release_file_range(MemorySegment struct, MemorySegment fieldValue) {
+        struct.set(release_file_range$LAYOUT, release_file_range$OFFSET, fieldValue);
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void (*release_error_msg)(const char *)
+     * }
+     */
+    public final static class release_error_msg {
+
+        private release_error_msg() {
+            // Should not be called directly
+        }
+
+        /**
+         * The function pointer signature, expressed as a functional interface
+         */
+        public interface Function {
+            void apply(MemorySegment _x0);
+        }
+
+        private static final FunctionDescriptor $DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER
+        );
+
+        /**
+         * The descriptor of this function pointer
+         */
+        public static FunctionDescriptor descriptor() {
+            return $DESC;
+        }
+
+        private static final MethodHandle UP$MH = heif_h.upcallHandle(release_error_msg.Function.class, "apply", $DESC);
+
+        /**
+         * Allocates a new upcall stub, whose implementation is defined by {@code fi}.
+         * The lifetime of the returned segment is managed by {@code arena}
+         */
+        public static MemorySegment allocate(release_error_msg.Function fi, Arena arena) {
+            return Linker.nativeLinker().upcallStub(UP$MH.bindTo(fi), $DESC, arena);
+        }
+
+        private static final MethodHandle DOWN$MH = Linker.nativeLinker().downcallHandle($DESC);
+
+        /**
+         * Invoke the upcall stub {@code funcPtr}, with given parameters
+         */
+        public static void invoke(MemorySegment funcPtr, MemorySegment _x0) {
+            try {
+                 DOWN$MH.invokeExact(funcPtr, _x0);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
+            } catch (Throwable ex$) {
+                throw new AssertionError("should not reach here", ex$);
+            }
+        }
+    }
+
+    private static final AddressLayout release_error_msg$LAYOUT = (AddressLayout)$LAYOUT.select(groupElement("release_error_msg"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * void (*release_error_msg)(const char *)
+     * }
+     */
+    public static final AddressLayout release_error_msg$layout() {
+        return release_error_msg$LAYOUT;
+    }
+
+    private static final long release_error_msg$OFFSET = $LAYOUT.byteOffset(groupElement("release_error_msg"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * void (*release_error_msg)(const char *)
+     * }
+     */
+    public static final long release_error_msg$offset() {
+        return release_error_msg$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * void (*release_error_msg)(const char *)
+     * }
+     */
+    public static MemorySegment release_error_msg(MemorySegment struct) {
+        return struct.get(release_error_msg$LAYOUT, release_error_msg$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * void (*release_error_msg)(const char *)
+     * }
+     */
+    public static void release_error_msg(MemorySegment struct, MemorySegment fieldValue) {
+        struct.set(release_error_msg$LAYOUT, release_error_msg$OFFSET, fieldValue);
+    }
+
+    /**
      * Obtains a slice of {@code arrayParam} which selects the array element at {@code index}.
      * The returned segment has address {@code arrayParam.address() + index * layout().byteSize()}
      */
@@ -499,31 +918,31 @@ public class heif_reader {
     public static long sizeof() { return layout().byteSize(); }
 
     /**
-     * Allocate a segment of size @code layout().byteSize()} using {@code allocator}
+     * Allocate a segment of size {@code layout().byteSize()} using {@code allocator}
      */
     public static MemorySegment allocate(SegmentAllocator allocator) {
         return allocator.allocate(layout());
     }
 
     /**
-     * Allocate an array of size @code elementCount} using {@code allocator}.
-     * The returned segment has size @code elementCount * layout().byteSize()}.
+     * Allocate an array of size {@code elementCount} using {@code allocator}.
+     * The returned segment has size {@code elementCount * layout().byteSize()}.
      */
     public static MemorySegment allocateArray(long elementCount, SegmentAllocator allocator) {
         return allocator.allocate(MemoryLayout.sequenceLayout(elementCount, layout()));
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, Arena arena, Consumer<MemorySegment> cleanup) {
         return reinterpret(addr, 1, arena, cleanup);
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code elementCount * layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code elementCount * layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, long elementCount, Arena arena, Consumer<MemorySegment> cleanup) {
         return addr.reinterpret(layout().byteSize() * elementCount, arena, cleanup);

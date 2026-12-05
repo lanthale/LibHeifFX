@@ -12,312 +12,17 @@ import java.util.stream.*;
 import static java.lang.foreign.ValueLayout.*;
 import static java.lang.foreign.MemoryLayout.PathElement.*;
 
-public class heif_h {
+public class heif_h extends heif_h$shared {
 
     heif_h() {
         // Should not be called directly
     }
 
     static final Arena LIBRARY_ARENA = Arena.ofAuto();
-    static final boolean TRACE_DOWNCALLS = Boolean.getBoolean("jextract.trace.downcalls");
-
-    static void traceDowncall(String name, Object... args) {
-         String traceArgs = Arrays.stream(args)
-                       .map(Object::toString)
-                       .collect(Collectors.joining(", "));
-         System.out.printf("%s(%s)\n", name, traceArgs);
-    }
-
-    static MemorySegment findOrThrow(String symbol) {
-        return SYMBOL_LOOKUP.find(symbol)
-            .orElseThrow(() -> new UnsatisfiedLinkError("unresolved symbol: " + symbol));
-    }
-
-    static MethodHandle upcallHandle(Class<?> fi, String name, FunctionDescriptor fdesc) {
-        try {
-            return MethodHandles.lookup().findVirtual(fi, name, fdesc.toMethodType());
-        } catch (ReflectiveOperationException ex) {
-            throw new AssertionError(ex);
-        }
-    }
-
-    static MemoryLayout align(MemoryLayout layout, long align) {
-        return switch (layout) {
-            case PaddingLayout p -> p;
-            case ValueLayout v -> v.withByteAlignment(align);
-            case GroupLayout g -> {
-                MemoryLayout[] alignedMembers = g.memberLayouts().stream()
-                        .map(m -> align(m, align)).toArray(MemoryLayout[]::new);
-                yield g instanceof StructLayout ?
-                        MemoryLayout.structLayout(alignedMembers) : MemoryLayout.unionLayout(alignedMembers);
-            }
-            case SequenceLayout s -> MemoryLayout.sequenceLayout(s.elementCount(), align(s.elementLayout(), align));
-        };
-    }
 
     static final SymbolLookup SYMBOL_LOOKUP = SymbolLookup.loaderLookup()
             .or(Linker.nativeLinker().defaultLookup());
 
-    public static final ValueLayout.OfBoolean C_BOOL = ValueLayout.JAVA_BOOLEAN;
-    public static final ValueLayout.OfByte C_CHAR = ValueLayout.JAVA_BYTE;
-    public static final ValueLayout.OfShort C_SHORT = ValueLayout.JAVA_SHORT;
-    public static final ValueLayout.OfInt C_INT = ValueLayout.JAVA_INT;
-    public static final ValueLayout.OfLong C_LONG_LONG = ValueLayout.JAVA_LONG;
-    public static final ValueLayout.OfFloat C_FLOAT = ValueLayout.JAVA_FLOAT;
-    public static final ValueLayout.OfDouble C_DOUBLE = ValueLayout.JAVA_DOUBLE;
-    public static final AddressLayout C_POINTER = ValueLayout.ADDRESS
-            .withTargetLayout(MemoryLayout.sequenceLayout(java.lang.Long.MAX_VALUE, JAVA_BYTE));
-    public static final ValueLayout.OfInt C_LONG = ValueLayout.JAVA_INT;
-    public static final ValueLayout.OfDouble C_LONG_DOUBLE = ValueLayout.JAVA_DOUBLE;
-    /**
-     * {@snippet lang=c :
-     * typedef long long ptrdiff_t
-     * }
-     */
-    public static final OfLong ptrdiff_t = heif_h.C_LONG_LONG;
-    /**
-     * {@snippet lang=c :
-     * typedef unsigned long long size_t
-     * }
-     */
-    public static final OfLong size_t = heif_h.C_LONG_LONG;
-    /**
-     * {@snippet lang=c :
-     * typedef unsigned short wchar_t
-     * }
-     */
-    public static final OfShort wchar_t = heif_h.C_SHORT;
-    /**
-     * {@snippet lang=c :
-     * typedef double max_align_t
-     * }
-     */
-    public static final OfDouble max_align_t = heif_h.C_DOUBLE;
-
-    private static class heif_get_version {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_POINTER    );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_get_version"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * const char *heif_get_version()
-     * }
-     */
-    public static FunctionDescriptor heif_get_version$descriptor() {
-        return heif_get_version.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * const char *heif_get_version()
-     * }
-     */
-    public static MethodHandle heif_get_version$handle() {
-        return heif_get_version.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * const char *heif_get_version()
-     * }
-     */
-    public static MemorySegment heif_get_version() {
-        var mh$ = heif_get_version.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_get_version");
-            }
-            return (MemorySegment)mh$.invokeExact();
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_get_version_number {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT    );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_get_version_number"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * uint32_t heif_get_version_number()
-     * }
-     */
-    public static FunctionDescriptor heif_get_version_number$descriptor() {
-        return heif_get_version_number.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * uint32_t heif_get_version_number()
-     * }
-     */
-    public static MethodHandle heif_get_version_number$handle() {
-        return heif_get_version_number.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * uint32_t heif_get_version_number()
-     * }
-     */
-    public static int heif_get_version_number() {
-        var mh$ = heif_get_version_number.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_get_version_number");
-            }
-            return (int)mh$.invokeExact();
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_get_version_number_major {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT    );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_get_version_number_major"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_get_version_number_major()
-     * }
-     */
-    public static FunctionDescriptor heif_get_version_number_major$descriptor() {
-        return heif_get_version_number_major.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_get_version_number_major()
-     * }
-     */
-    public static MethodHandle heif_get_version_number_major$handle() {
-        return heif_get_version_number_major.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_get_version_number_major()
-     * }
-     */
-    public static int heif_get_version_number_major() {
-        var mh$ = heif_get_version_number_major.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_get_version_number_major");
-            }
-            return (int)mh$.invokeExact();
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_get_version_number_minor {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT    );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_get_version_number_minor"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_get_version_number_minor()
-     * }
-     */
-    public static FunctionDescriptor heif_get_version_number_minor$descriptor() {
-        return heif_get_version_number_minor.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_get_version_number_minor()
-     * }
-     */
-    public static MethodHandle heif_get_version_number_minor$handle() {
-        return heif_get_version_number_minor.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_get_version_number_minor()
-     * }
-     */
-    public static int heif_get_version_number_minor() {
-        var mh$ = heif_get_version_number_minor.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_get_version_number_minor");
-            }
-            return (int)mh$.invokeExact();
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_get_version_number_maintenance {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT    );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_get_version_number_maintenance"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_get_version_number_maintenance()
-     * }
-     */
-    public static FunctionDescriptor heif_get_version_number_maintenance$descriptor() {
-        return heif_get_version_number_maintenance.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_get_version_number_maintenance()
-     * }
-     */
-    public static MethodHandle heif_get_version_number_maintenance$handle() {
-        return heif_get_version_number_maintenance.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_get_version_number_maintenance()
-     * }
-     */
-    public static int heif_get_version_number_maintenance() {
-        var mh$ = heif_get_version_number_maintenance.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_get_version_number_maintenance");
-            }
-            return (int)mh$.invokeExact();
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
     private static final int heif_error_Ok = (int)0L;
     /**
      * {@snippet lang=c :
@@ -416,6 +121,33 @@ public class heif_h {
      */
     public static int heif_error_Color_profile_does_not_exist() {
         return heif_error_Color_profile_does_not_exist;
+    }
+    private static final int heif_error_Plugin_loading_error = (int)11L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_error_code.heif_error_Plugin_loading_error = 11
+     * }
+     */
+    public static int heif_error_Plugin_loading_error() {
+        return heif_error_Plugin_loading_error;
+    }
+    private static final int heif_error_Canceled = (int)12L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_error_code.heif_error_Canceled = 12
+     * }
+     */
+    public static int heif_error_Canceled() {
+        return heif_error_Canceled;
+    }
+    private static final int heif_error_End_of_sequence = (int)13L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_error_code.heif_error_End_of_sequence = 13
+     * }
+     */
+    public static int heif_error_End_of_sequence() {
+        return heif_error_End_of_sequence;
     }
     private static final int heif_suberror_Unspecified = (int)0L;
     /**
@@ -723,6 +455,141 @@ public class heif_h {
     public static int heif_suberror_Wrong_tile_image_pixel_depth() {
         return heif_suberror_Wrong_tile_image_pixel_depth;
     }
+    private static final int heif_suberror_Unknown_NCLX_color_primaries = (int)133L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Unknown_NCLX_color_primaries = 133
+     * }
+     */
+    public static int heif_suberror_Unknown_NCLX_color_primaries() {
+        return heif_suberror_Unknown_NCLX_color_primaries;
+    }
+    private static final int heif_suberror_Unknown_NCLX_transfer_characteristics = (int)134L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Unknown_NCLX_transfer_characteristics = 134
+     * }
+     */
+    public static int heif_suberror_Unknown_NCLX_transfer_characteristics() {
+        return heif_suberror_Unknown_NCLX_transfer_characteristics;
+    }
+    private static final int heif_suberror_Unknown_NCLX_matrix_coefficients = (int)135L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Unknown_NCLX_matrix_coefficients = 135
+     * }
+     */
+    public static int heif_suberror_Unknown_NCLX_matrix_coefficients() {
+        return heif_suberror_Unknown_NCLX_matrix_coefficients;
+    }
+    private static final int heif_suberror_Invalid_region_data = (int)136L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Invalid_region_data = 136
+     * }
+     */
+    public static int heif_suberror_Invalid_region_data() {
+        return heif_suberror_Invalid_region_data;
+    }
+    private static final int heif_suberror_No_ispe_property = (int)137L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_No_ispe_property = 137
+     * }
+     */
+    public static int heif_suberror_No_ispe_property() {
+        return heif_suberror_No_ispe_property;
+    }
+    private static final int heif_suberror_Camera_intrinsic_matrix_undefined = (int)138L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Camera_intrinsic_matrix_undefined = 138
+     * }
+     */
+    public static int heif_suberror_Camera_intrinsic_matrix_undefined() {
+        return heif_suberror_Camera_intrinsic_matrix_undefined;
+    }
+    private static final int heif_suberror_Camera_extrinsic_matrix_undefined = (int)139L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Camera_extrinsic_matrix_undefined = 139
+     * }
+     */
+    public static int heif_suberror_Camera_extrinsic_matrix_undefined() {
+        return heif_suberror_Camera_extrinsic_matrix_undefined;
+    }
+    private static final int heif_suberror_Invalid_J2K_codestream = (int)140L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Invalid_J2K_codestream = 140
+     * }
+     */
+    public static int heif_suberror_Invalid_J2K_codestream() {
+        return heif_suberror_Invalid_J2K_codestream;
+    }
+    private static final int heif_suberror_No_vvcC_box = (int)141L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_No_vvcC_box = 141
+     * }
+     */
+    public static int heif_suberror_No_vvcC_box() {
+        return heif_suberror_No_vvcC_box;
+    }
+    private static final int heif_suberror_No_icbr_box = (int)142L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_No_icbr_box = 142
+     * }
+     */
+    public static int heif_suberror_No_icbr_box() {
+        return heif_suberror_No_icbr_box;
+    }
+    private static final int heif_suberror_No_avcC_box = (int)143L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_No_avcC_box = 143
+     * }
+     */
+    public static int heif_suberror_No_avcC_box() {
+        return heif_suberror_No_avcC_box;
+    }
+    private static final int heif_suberror_Invalid_mini_box = (int)149L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Invalid_mini_box = 149
+     * }
+     */
+    public static int heif_suberror_Invalid_mini_box() {
+        return heif_suberror_Invalid_mini_box;
+    }
+    private static final int heif_suberror_Decompression_invalid_data = (int)150L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Decompression_invalid_data = 150
+     * }
+     */
+    public static int heif_suberror_Decompression_invalid_data() {
+        return heif_suberror_Decompression_invalid_data;
+    }
+    private static final int heif_suberror_No_moov_box = (int)151L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_No_moov_box = 151
+     * }
+     */
+    public static int heif_suberror_No_moov_box() {
+        return heif_suberror_No_moov_box;
+    }
+    private static final int heif_suberror_NCLX_colr_VUI_mismatch = (int)152L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_NCLX_colr_VUI_mismatch = 152
+     * }
+     */
+    public static int heif_suberror_NCLX_colr_VUI_mismatch() {
+        return heif_suberror_NCLX_colr_VUI_mismatch;
+    }
     private static final int heif_suberror_Security_limit_exceeded = (int)1000L;
     /**
      * {@snippet lang=c :
@@ -731,6 +598,15 @@ public class heif_h {
      */
     public static int heif_suberror_Security_limit_exceeded() {
         return heif_suberror_Security_limit_exceeded;
+    }
+    private static final int heif_suberror_Compression_initialisation_error = (int)1001L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Compression_initialisation_error = 1001
+     * }
+     */
+    public static int heif_suberror_Compression_initialisation_error() {
+        return heif_suberror_Compression_initialisation_error;
     }
     private static final int heif_suberror_Nonexisting_item_referenced = (int)2000L;
     /**
@@ -795,6 +671,24 @@ public class heif_h {
     public static int heif_suberror_Invalid_parameter_value() {
         return heif_suberror_Invalid_parameter_value;
     }
+    private static final int heif_suberror_Invalid_property = (int)2007L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Invalid_property = 2007
+     * }
+     */
+    public static int heif_suberror_Invalid_property() {
+        return heif_suberror_Invalid_property;
+    }
+    private static final int heif_suberror_Item_reference_cycle = (int)2008L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Item_reference_cycle = 2008
+     * }
+     */
+    public static int heif_suberror_Item_reference_cycle() {
+        return heif_suberror_Item_reference_cycle;
+    }
     private static final int heif_suberror_Unsupported_codec = (int)3000L;
     /**
      * {@snippet lang=c :
@@ -840,6 +734,42 @@ public class heif_h {
     public static int heif_suberror_Unsupported_item_construction_method() {
         return heif_suberror_Unsupported_item_construction_method;
     }
+    private static final int heif_suberror_Unsupported_header_compression_method = (int)3005L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Unsupported_header_compression_method = 3005
+     * }
+     */
+    public static int heif_suberror_Unsupported_header_compression_method() {
+        return heif_suberror_Unsupported_header_compression_method;
+    }
+    private static final int heif_suberror_Unsupported_generic_compression_method = (int)3006L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Unsupported_generic_compression_method = 3006
+     * }
+     */
+    public static int heif_suberror_Unsupported_generic_compression_method() {
+        return heif_suberror_Unsupported_generic_compression_method;
+    }
+    private static final int heif_suberror_Unsupported_essential_property = (int)3007L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Unsupported_essential_property = 3007
+     * }
+     */
+    public static int heif_suberror_Unsupported_essential_property() {
+        return heif_suberror_Unsupported_essential_property;
+    }
+    private static final int heif_suberror_Unsupported_track_type = (int)3008L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Unsupported_track_type = 3008
+     * }
+     */
+    public static int heif_suberror_Unsupported_track_type() {
+        return heif_suberror_Unsupported_track_type;
+    }
     private static final int heif_suberror_Unsupported_bit_depth = (int)4000L;
     /**
      * {@snippet lang=c :
@@ -858,2862 +788,3445 @@ public class heif_h {
     public static int heif_suberror_Cannot_write_output_data() {
         return heif_suberror_Cannot_write_output_data;
     }
+    private static final int heif_suberror_Encoder_initialization = (int)5001L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Encoder_initialization = 5001
+     * }
+     */
+    public static int heif_suberror_Encoder_initialization() {
+        return heif_suberror_Encoder_initialization;
+    }
+    private static final int heif_suberror_Encoder_encoding = (int)5002L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Encoder_encoding = 5002
+     * }
+     */
+    public static int heif_suberror_Encoder_encoding() {
+        return heif_suberror_Encoder_encoding;
+    }
+    private static final int heif_suberror_Encoder_cleanup = (int)5003L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Encoder_cleanup = 5003
+     * }
+     */
+    public static int heif_suberror_Encoder_cleanup() {
+        return heif_suberror_Encoder_cleanup;
+    }
+    private static final int heif_suberror_Too_many_regions = (int)5004L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Too_many_regions = 5004
+     * }
+     */
+    public static int heif_suberror_Too_many_regions() {
+        return heif_suberror_Too_many_regions;
+    }
+    private static final int heif_suberror_Plugin_loading_error = (int)6000L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Plugin_loading_error = 6000
+     * }
+     */
+    public static int heif_suberror_Plugin_loading_error() {
+        return heif_suberror_Plugin_loading_error;
+    }
+    private static final int heif_suberror_Plugin_is_not_loaded = (int)6001L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Plugin_is_not_loaded = 6001
+     * }
+     */
+    public static int heif_suberror_Plugin_is_not_loaded() {
+        return heif_suberror_Plugin_is_not_loaded;
+    }
+    private static final int heif_suberror_Cannot_read_plugin_directory = (int)6002L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_Cannot_read_plugin_directory = 6002
+     * }
+     */
+    public static int heif_suberror_Cannot_read_plugin_directory() {
+        return heif_suberror_Cannot_read_plugin_directory;
+    }
+    private static final int heif_suberror_No_matching_decoder_installed = (int)6003L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_suberror_code.heif_suberror_No_matching_decoder_installed = 6003
+     * }
+     */
+    public static int heif_suberror_No_matching_decoder_installed() {
+        return heif_suberror_No_matching_decoder_installed;
+    }
+
+    private static class heif_error_success$constants {
+        public static final GroupLayout LAYOUT = heif_error.layout();
+        public static final MemorySegment SEGMENT = SYMBOL_LOOKUP.findOrThrow("heif_error_success").reinterpret(LAYOUT.byteSize());
+    }
+
+    /**
+     * Layout for variable:
+     * {@snippet lang=c :
+     * extern const heif_error heif_error_success
+     * }
+     */
+    public static GroupLayout heif_error_success$layout() {
+        return heif_error_success$constants.LAYOUT;
+    }
+
+    /**
+     * Getter for variable:
+     * {@snippet lang=c :
+     * extern const heif_error heif_error_success
+     * }
+     */
+    public static MemorySegment heif_error_success() {
+        return heif_error_success$constants.SEGMENT;
+    }
+
+    /**
+     * Setter for variable:
+     * {@snippet lang=c :
+     * extern const heif_error heif_error_success
+     * }
+     */
+    public static void heif_error_success(MemorySegment varValue) {
+        MemorySegment.copy(varValue, 0L, heif_error_success$constants.SEGMENT, 0L, heif_error_success$constants.LAYOUT.byteSize());
+    }
+
+    private static class heif_get_version {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_get_version");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const char *heif_get_version()
+     * }
+     */
+    public static FunctionDescriptor heif_get_version$descriptor() {
+        return heif_get_version.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const char *heif_get_version()
+     * }
+     */
+    public static MethodHandle heif_get_version$handle() {
+        return heif_get_version.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_get_version()
+     * }
+     */
+    public static MemorySegment heif_get_version$address() {
+        return heif_get_version.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const char *heif_get_version()
+     * }
+     */
+    public static MemorySegment heif_get_version() {
+        var mh$ = heif_get_version.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_get_version");
+            }
+            return (MemorySegment)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_get_version_number {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_get_version_number");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint32_t heif_get_version_number()
+     * }
+     */
+    public static FunctionDescriptor heif_get_version_number$descriptor() {
+        return heif_get_version_number.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint32_t heif_get_version_number()
+     * }
+     */
+    public static MethodHandle heif_get_version_number$handle() {
+        return heif_get_version_number.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint32_t heif_get_version_number()
+     * }
+     */
+    public static MemorySegment heif_get_version_number$address() {
+        return heif_get_version_number.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint32_t heif_get_version_number()
+     * }
+     */
+    public static int heif_get_version_number() {
+        var mh$ = heif_get_version_number.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_get_version_number");
+            }
+            return (int)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_get_version_number_major {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_get_version_number_major");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_get_version_number_major()
+     * }
+     */
+    public static FunctionDescriptor heif_get_version_number_major$descriptor() {
+        return heif_get_version_number_major.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_get_version_number_major()
+     * }
+     */
+    public static MethodHandle heif_get_version_number_major$handle() {
+        return heif_get_version_number_major.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_get_version_number_major()
+     * }
+     */
+    public static MemorySegment heif_get_version_number_major$address() {
+        return heif_get_version_number_major.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_get_version_number_major()
+     * }
+     */
+    public static int heif_get_version_number_major() {
+        var mh$ = heif_get_version_number_major.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_get_version_number_major");
+            }
+            return (int)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_get_version_number_minor {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_get_version_number_minor");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_get_version_number_minor()
+     * }
+     */
+    public static FunctionDescriptor heif_get_version_number_minor$descriptor() {
+        return heif_get_version_number_minor.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_get_version_number_minor()
+     * }
+     */
+    public static MethodHandle heif_get_version_number_minor$handle() {
+        return heif_get_version_number_minor.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_get_version_number_minor()
+     * }
+     */
+    public static MemorySegment heif_get_version_number_minor$address() {
+        return heif_get_version_number_minor.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_get_version_number_minor()
+     * }
+     */
+    public static int heif_get_version_number_minor() {
+        var mh$ = heif_get_version_number_minor.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_get_version_number_minor");
+            }
+            return (int)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_get_version_number_maintenance {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_get_version_number_maintenance");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_get_version_number_maintenance()
+     * }
+     */
+    public static FunctionDescriptor heif_get_version_number_maintenance$descriptor() {
+        return heif_get_version_number_maintenance.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_get_version_number_maintenance()
+     * }
+     */
+    public static MethodHandle heif_get_version_number_maintenance$handle() {
+        return heif_get_version_number_maintenance.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_get_version_number_maintenance()
+     * }
+     */
+    public static MemorySegment heif_get_version_number_maintenance$address() {
+        return heif_get_version_number_maintenance.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_get_version_number_maintenance()
+     * }
+     */
+    public static int heif_get_version_number_maintenance() {
+        var mh$ = heif_get_version_number_maintenance.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_get_version_number_maintenance");
+            }
+            return (int)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
     /**
      * {@snippet lang=c :
      * typedef uint32_t heif_item_id
      * }
      */
     public static final OfInt heif_item_id = heif_h.C_INT;
-    private static final int heif_filetype_no = (int)0L;
     /**
      * {@snippet lang=c :
-     * enum heif_filetype_result.heif_filetype_no = 0
+     * typedef uint32_t heif_property_id
      * }
      */
-    public static int heif_filetype_no() {
-        return heif_filetype_no;
-    }
-    private static final int heif_filetype_yes_supported = (int)1L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_filetype_result.heif_filetype_yes_supported = 1
-     * }
-     */
-    public static int heif_filetype_yes_supported() {
-        return heif_filetype_yes_supported;
-    }
-    private static final int heif_filetype_yes_unsupported = (int)2L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_filetype_result.heif_filetype_yes_unsupported = 2
-     * }
-     */
-    public static int heif_filetype_yes_unsupported() {
-        return heif_filetype_yes_unsupported;
-    }
-    private static final int heif_filetype_maybe = (int)3L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_filetype_result.heif_filetype_maybe = 3
-     * }
-     */
-    public static int heif_filetype_maybe() {
-        return heif_filetype_maybe;
-    }
+    public static final OfInt heif_property_id = heif_h.C_INT;
 
-    private static class heif_check_filetype {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_check_filetype"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * enum heif_filetype_result heif_check_filetype(const uint8_t *data, int len)
-     * }
-     */
-    public static FunctionDescriptor heif_check_filetype$descriptor() {
-        return heif_check_filetype.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * enum heif_filetype_result heif_check_filetype(const uint8_t *data, int len)
-     * }
-     */
-    public static MethodHandle heif_check_filetype$handle() {
-        return heif_check_filetype.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * enum heif_filetype_result heif_check_filetype(const uint8_t *data, int len)
-     * }
-     */
-    public static int heif_check_filetype(MemorySegment data, int len) {
-        var mh$ = heif_check_filetype.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_check_filetype", data, len);
-            }
-            return (int)mh$.invokeExact(data, len);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-    private static final int heif_unknown_brand = (int)0L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_unknown_brand = 0
-     * }
-     */
-    public static int heif_unknown_brand() {
-        return heif_unknown_brand;
-    }
-    private static final int heif_heic = (int)1L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_heic = 1
-     * }
-     */
-    public static int heif_heic() {
-        return heif_heic;
-    }
-    private static final int heif_heix = (int)2L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_heix = 2
-     * }
-     */
-    public static int heif_heix() {
-        return heif_heix;
-    }
-    private static final int heif_hevc = (int)3L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_hevc = 3
-     * }
-     */
-    public static int heif_hevc() {
-        return heif_hevc;
-    }
-    private static final int heif_hevx = (int)4L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_hevx = 4
-     * }
-     */
-    public static int heif_hevx() {
-        return heif_hevx;
-    }
-    private static final int heif_heim = (int)5L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_heim = 5
-     * }
-     */
-    public static int heif_heim() {
-        return heif_heim;
-    }
-    private static final int heif_heis = (int)6L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_heis = 6
-     * }
-     */
-    public static int heif_heis() {
-        return heif_heis;
-    }
-    private static final int heif_hevm = (int)7L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_hevm = 7
-     * }
-     */
-    public static int heif_hevm() {
-        return heif_hevm;
-    }
-    private static final int heif_hevs = (int)8L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_hevs = 8
-     * }
-     */
-    public static int heif_hevs() {
-        return heif_hevs;
-    }
-    private static final int heif_mif1 = (int)9L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_mif1 = 9
-     * }
-     */
-    public static int heif_mif1() {
-        return heif_mif1;
-    }
-    private static final int heif_msf1 = (int)10L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_msf1 = 10
-     * }
-     */
-    public static int heif_msf1() {
-        return heif_msf1;
-    }
-    private static final int heif_avif = (int)11L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_avif = 11
-     * }
-     */
-    public static int heif_avif() {
-        return heif_avif;
-    }
-    private static final int heif_avis = (int)12L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand.heif_avis = 12
-     * }
-     */
-    public static int heif_avis() {
-        return heif_avis;
-    }
-
-    private static class heif_main_brand {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_main_brand"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * enum heif_brand heif_main_brand(const uint8_t *data, int len)
-     * }
-     */
-    public static FunctionDescriptor heif_main_brand$descriptor() {
-        return heif_main_brand.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * enum heif_brand heif_main_brand(const uint8_t *data, int len)
-     * }
-     */
-    public static MethodHandle heif_main_brand$handle() {
-        return heif_main_brand.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * enum heif_brand heif_main_brand(const uint8_t *data, int len)
-     * }
-     */
-    public static int heif_main_brand(MemorySegment data, int len) {
-        var mh$ = heif_main_brand.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_main_brand", data, len);
-            }
-            return (int)mh$.invokeExact(data, len);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-    /**
-     * {@snippet lang=c :
-     * typedef uint32_t heif_brand2
-     * }
-     */
-    public static final OfInt heif_brand2 = heif_h.C_INT;
-
-    private static class heif_read_main_brand {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_read_main_brand"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * heif_brand2 heif_read_main_brand(const uint8_t *data, int len)
-     * }
-     */
-    public static FunctionDescriptor heif_read_main_brand$descriptor() {
-        return heif_read_main_brand.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * heif_brand2 heif_read_main_brand(const uint8_t *data, int len)
-     * }
-     */
-    public static MethodHandle heif_read_main_brand$handle() {
-        return heif_read_main_brand.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * heif_brand2 heif_read_main_brand(const uint8_t *data, int len)
-     * }
-     */
-    public static int heif_read_main_brand(MemorySegment data, int len) {
-        var mh$ = heif_read_main_brand.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_read_main_brand", data, len);
-            }
-            return (int)mh$.invokeExact(data, len);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_fourcc_to_brand {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_fourcc_to_brand"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * heif_brand2 heif_fourcc_to_brand(const char *brand_fourcc)
-     * }
-     */
-    public static FunctionDescriptor heif_fourcc_to_brand$descriptor() {
-        return heif_fourcc_to_brand.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * heif_brand2 heif_fourcc_to_brand(const char *brand_fourcc)
-     * }
-     */
-    public static MethodHandle heif_fourcc_to_brand$handle() {
-        return heif_fourcc_to_brand.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * heif_brand2 heif_fourcc_to_brand(const char *brand_fourcc)
-     * }
-     */
-    public static int heif_fourcc_to_brand(MemorySegment brand_fourcc) {
-        var mh$ = heif_fourcc_to_brand.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_fourcc_to_brand", brand_fourcc);
-            }
-            return (int)mh$.invokeExact(brand_fourcc);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_brand_to_fourcc {
+    private static class heif_string_release {
         public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
-            heif_h.C_INT,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_brand_to_fourcc"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_string_release");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_brand_to_fourcc(heif_brand2 brand, char *out_fourcc)
+     * void heif_string_release(const char *)
      * }
      */
-    public static FunctionDescriptor heif_brand_to_fourcc$descriptor() {
-        return heif_brand_to_fourcc.DESC;
+    public static FunctionDescriptor heif_string_release$descriptor() {
+        return heif_string_release.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_brand_to_fourcc(heif_brand2 brand, char *out_fourcc)
+     * void heif_string_release(const char *)
      * }
      */
-    public static MethodHandle heif_brand_to_fourcc$handle() {
-        return heif_brand_to_fourcc.HANDLE;
+    public static MethodHandle heif_string_release$handle() {
+        return heif_string_release.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_string_release(const char *)
+     * }
+     */
+    public static MemorySegment heif_string_release$address() {
+        return heif_string_release.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_brand_to_fourcc(heif_brand2 brand, char *out_fourcc)
+     * void heif_string_release(const char *)
      * }
      */
-    public static void heif_brand_to_fourcc(int brand, MemorySegment out_fourcc) {
-        var mh$ = heif_brand_to_fourcc.HANDLE;
+    public static void heif_string_release(MemorySegment x0) {
+        var mh$ = heif_string_release.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_brand_to_fourcc", brand, out_fourcc);
+                traceDowncall("heif_string_release", x0);
             }
-            mh$.invokeExact(brand, out_fourcc);
+            mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_has_compatible_brand {
+    private static class heif_init {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT,
+            heif_error.layout(),
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_has_compatible_brand"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_init");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_has_compatible_brand(const uint8_t *data, int len, const char *brand_fourcc)
+     * heif_error heif_init(heif_init_params *)
      * }
      */
-    public static FunctionDescriptor heif_has_compatible_brand$descriptor() {
-        return heif_has_compatible_brand.DESC;
+    public static FunctionDescriptor heif_init$descriptor() {
+        return heif_init.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_has_compatible_brand(const uint8_t *data, int len, const char *brand_fourcc)
+     * heif_error heif_init(heif_init_params *)
      * }
      */
-    public static MethodHandle heif_has_compatible_brand$handle() {
-        return heif_has_compatible_brand.HANDLE;
+    public static MethodHandle heif_init$handle() {
+        return heif_init.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_init(heif_init_params *)
+     * }
+     */
+    public static MemorySegment heif_init$address() {
+        return heif_init.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_has_compatible_brand(const uint8_t *data, int len, const char *brand_fourcc)
+     * heif_error heif_init(heif_init_params *)
      * }
      */
-    public static int heif_has_compatible_brand(MemorySegment data, int len, MemorySegment brand_fourcc) {
-        var mh$ = heif_has_compatible_brand.HANDLE;
+    public static MemorySegment heif_init(SegmentAllocator allocator, MemorySegment x0) {
+        var mh$ = heif_init.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_has_compatible_brand", data, len, brand_fourcc);
+                traceDowncall("heif_init", allocator, x0);
             }
-            return (int)mh$.invokeExact(data, len, brand_fourcc);
+            return (MemorySegment)mh$.invokeExact(allocator, x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_list_compatible_brands {
+    private static class heif_deinit {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_deinit");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_deinit()
+     * }
+     */
+    public static FunctionDescriptor heif_deinit$descriptor() {
+        return heif_deinit.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_deinit()
+     * }
+     */
+    public static MethodHandle heif_deinit$handle() {
+        return heif_deinit.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_deinit()
+     * }
+     */
+    public static MemorySegment heif_deinit$address() {
+        return heif_deinit.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_deinit()
+     * }
+     */
+    public static void heif_deinit() {
+        var mh$ = heif_deinit.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_deinit");
+            }
+            mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    private static final int heif_plugin_type_encoder = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_plugin_type.heif_plugin_type_encoder = 0
+     * }
+     */
+    public static int heif_plugin_type_encoder() {
+        return heif_plugin_type_encoder;
+    }
+    private static final int heif_plugin_type_decoder = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_plugin_type.heif_plugin_type_decoder = 1
+     * }
+     */
+    public static int heif_plugin_type_decoder() {
+        return heif_plugin_type_decoder;
+    }
+
+    private static class heif_load_plugin {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_error.layout(),
             heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_POINTER,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_list_compatible_brands"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_load_plugin");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_list_compatible_brands(const uint8_t *data, int len, heif_brand2 **out_brands, int *out_size)
+     * heif_error heif_load_plugin(const char *filename, const heif_plugin_info **out_plugin)
      * }
      */
-    public static FunctionDescriptor heif_list_compatible_brands$descriptor() {
-        return heif_list_compatible_brands.DESC;
+    public static FunctionDescriptor heif_load_plugin$descriptor() {
+        return heif_load_plugin.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_list_compatible_brands(const uint8_t *data, int len, heif_brand2 **out_brands, int *out_size)
+     * heif_error heif_load_plugin(const char *filename, const heif_plugin_info **out_plugin)
      * }
      */
-    public static MethodHandle heif_list_compatible_brands$handle() {
-        return heif_list_compatible_brands.HANDLE;
+    public static MethodHandle heif_load_plugin$handle() {
+        return heif_load_plugin.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_load_plugin(const char *filename, const heif_plugin_info **out_plugin)
+     * }
+     */
+    public static MemorySegment heif_load_plugin$address() {
+        return heif_load_plugin.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_list_compatible_brands(const uint8_t *data, int len, heif_brand2 **out_brands, int *out_size)
+     * heif_error heif_load_plugin(const char *filename, const heif_plugin_info **out_plugin)
      * }
      */
-    public static MemorySegment heif_list_compatible_brands(SegmentAllocator allocator, MemorySegment data, int len, MemorySegment out_brands, MemorySegment out_size) {
-        var mh$ = heif_list_compatible_brands.HANDLE;
+    public static MemorySegment heif_load_plugin(SegmentAllocator allocator, MemorySegment filename, MemorySegment out_plugin) {
+        var mh$ = heif_load_plugin.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_list_compatible_brands", allocator, data, len, out_brands, out_size);
+                traceDowncall("heif_load_plugin", allocator, filename, out_plugin);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, data, len, out_brands, out_size);
+            return (MemorySegment)mh$.invokeExact(allocator, filename, out_plugin);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_free_list_of_compatible_brands {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_free_list_of_compatible_brands"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * void heif_free_list_of_compatible_brands(heif_brand2 *brands_list)
-     * }
-     */
-    public static FunctionDescriptor heif_free_list_of_compatible_brands$descriptor() {
-        return heif_free_list_of_compatible_brands.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * void heif_free_list_of_compatible_brands(heif_brand2 *brands_list)
-     * }
-     */
-    public static MethodHandle heif_free_list_of_compatible_brands$handle() {
-        return heif_free_list_of_compatible_brands.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * void heif_free_list_of_compatible_brands(heif_brand2 *brands_list)
-     * }
-     */
-    public static void heif_free_list_of_compatible_brands(MemorySegment brands_list) {
-        var mh$ = heif_free_list_of_compatible_brands.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_free_list_of_compatible_brands", brands_list);
-            }
-            mh$.invokeExact(brands_list);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_get_file_mime_type {
+    private static class heif_load_plugins {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
             heif_h.C_POINTER,
             heif_h.C_POINTER,
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_get_file_mime_type"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_load_plugins");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * const char *heif_get_file_mime_type(const uint8_t *data, int len)
+     * heif_error heif_load_plugins(const char *directory, const heif_plugin_info **out_plugins, int *out_nPluginsLoaded, int output_array_size)
      * }
      */
-    public static FunctionDescriptor heif_get_file_mime_type$descriptor() {
-        return heif_get_file_mime_type.DESC;
+    public static FunctionDescriptor heif_load_plugins$descriptor() {
+        return heif_load_plugins.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * const char *heif_get_file_mime_type(const uint8_t *data, int len)
+     * heif_error heif_load_plugins(const char *directory, const heif_plugin_info **out_plugins, int *out_nPluginsLoaded, int output_array_size)
      * }
      */
-    public static MethodHandle heif_get_file_mime_type$handle() {
-        return heif_get_file_mime_type.HANDLE;
+    public static MethodHandle heif_load_plugins$handle() {
+        return heif_load_plugins.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_load_plugins(const char *directory, const heif_plugin_info **out_plugins, int *out_nPluginsLoaded, int output_array_size)
+     * }
+     */
+    public static MemorySegment heif_load_plugins$address() {
+        return heif_load_plugins.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * const char *heif_get_file_mime_type(const uint8_t *data, int len)
+     * heif_error heif_load_plugins(const char *directory, const heif_plugin_info **out_plugins, int *out_nPluginsLoaded, int output_array_size)
      * }
      */
-    public static MemorySegment heif_get_file_mime_type(MemorySegment data, int len) {
-        var mh$ = heif_get_file_mime_type.HANDLE;
+    public static MemorySegment heif_load_plugins(SegmentAllocator allocator, MemorySegment directory, MemorySegment out_plugins, MemorySegment out_nPluginsLoaded, int output_array_size) {
+        var mh$ = heif_load_plugins.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_get_file_mime_type", data, len);
+                traceDowncall("heif_load_plugins", allocator, directory, out_plugins, out_nPluginsLoaded, output_array_size);
             }
-            return (MemorySegment)mh$.invokeExact(data, len);
+            return (MemorySegment)mh$.invokeExact(allocator, directory, out_plugins, out_nPluginsLoaded, output_array_size);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_alloc {
+    private static class heif_unload_plugin {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_unload_plugin");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_unload_plugin(const heif_plugin_info *plugin)
+     * }
+     */
+    public static FunctionDescriptor heif_unload_plugin$descriptor() {
+        return heif_unload_plugin.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_unload_plugin(const heif_plugin_info *plugin)
+     * }
+     */
+    public static MethodHandle heif_unload_plugin$handle() {
+        return heif_unload_plugin.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_unload_plugin(const heif_plugin_info *plugin)
+     * }
+     */
+    public static MemorySegment heif_unload_plugin$address() {
+        return heif_unload_plugin.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_unload_plugin(const heif_plugin_info *plugin)
+     * }
+     */
+    public static MemorySegment heif_unload_plugin(SegmentAllocator allocator, MemorySegment plugin) {
+        var mh$ = heif_unload_plugin.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_unload_plugin", allocator, plugin);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, plugin);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_get_plugin_directories {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_h.C_POINTER    );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_alloc"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_get_plugin_directories");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_context *heif_context_alloc()
+     * const char *const *heif_get_plugin_directories()
      * }
      */
-    public static FunctionDescriptor heif_context_alloc$descriptor() {
-        return heif_context_alloc.DESC;
+    public static FunctionDescriptor heif_get_plugin_directories$descriptor() {
+        return heif_get_plugin_directories.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_context *heif_context_alloc()
+     * const char *const *heif_get_plugin_directories()
      * }
      */
-    public static MethodHandle heif_context_alloc$handle() {
-        return heif_context_alloc.HANDLE;
+    public static MethodHandle heif_get_plugin_directories$handle() {
+        return heif_get_plugin_directories.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *const *heif_get_plugin_directories()
+     * }
+     */
+    public static MemorySegment heif_get_plugin_directories$address() {
+        return heif_get_plugin_directories.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_context *heif_context_alloc()
+     * const char *const *heif_get_plugin_directories()
      * }
      */
-    public static MemorySegment heif_context_alloc() {
-        var mh$ = heif_context_alloc.HANDLE;
+    public static MemorySegment heif_get_plugin_directories() {
+        var mh$ = heif_get_plugin_directories.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_alloc");
+                traceDowncall("heif_get_plugin_directories");
             }
             return (MemorySegment)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_free {
+    private static class heif_free_plugin_directories {
         public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_free"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_free_plugin_directories");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_context_free(struct heif_context *)
+     * void heif_free_plugin_directories(const char *const *)
      * }
      */
-    public static FunctionDescriptor heif_context_free$descriptor() {
-        return heif_context_free.DESC;
+    public static FunctionDescriptor heif_free_plugin_directories$descriptor() {
+        return heif_free_plugin_directories.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_context_free(struct heif_context *)
+     * void heif_free_plugin_directories(const char *const *)
      * }
      */
-    public static MethodHandle heif_context_free$handle() {
-        return heif_context_free.HANDLE;
+    public static MethodHandle heif_free_plugin_directories$handle() {
+        return heif_free_plugin_directories.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_free_plugin_directories(const char *const *)
+     * }
+     */
+    public static MemorySegment heif_free_plugin_directories$address() {
+        return heif_free_plugin_directories.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_context_free(struct heif_context *)
+     * void heif_free_plugin_directories(const char *const *)
      * }
      */
-    public static void heif_context_free(MemorySegment x0) {
-        var mh$ = heif_context_free.HANDLE;
+    public static void heif_free_plugin_directories(MemorySegment x0) {
+        var mh$ = heif_free_plugin_directories.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_free", x0);
+                traceDowncall("heif_free_plugin_directories", x0);
             }
             mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
-    private static final int heif_reader_grow_status_size_reached = (int)0L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_reader_grow_status.heif_reader_grow_status_size_reached = 0
-     * }
-     */
-    public static int heif_reader_grow_status_size_reached() {
-        return heif_reader_grow_status_size_reached;
-    }
-    private static final int heif_reader_grow_status_timeout = (int)1L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_reader_grow_status.heif_reader_grow_status_timeout = 1
-     * }
-     */
-    public static int heif_reader_grow_status_timeout() {
-        return heif_reader_grow_status_timeout;
-    }
-    private static final int heif_reader_grow_status_size_beyond_eof = (int)2L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_reader_grow_status.heif_reader_grow_status_size_beyond_eof = 2
-     * }
-     */
-    public static int heif_reader_grow_status_size_beyond_eof() {
-        return heif_reader_grow_status_size_beyond_eof;
-    }
 
-    private static class heif_context_read_from_file {
+    private static class heif_register_decoder_plugin {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_read_from_file"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_register_decoder_plugin");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_file(struct heif_context *, const char *filename, const struct heif_reading_options *)
+     * heif_error heif_register_decoder_plugin(const heif_decoder_plugin *)
      * }
      */
-    public static FunctionDescriptor heif_context_read_from_file$descriptor() {
-        return heif_context_read_from_file.DESC;
+    public static FunctionDescriptor heif_register_decoder_plugin$descriptor() {
+        return heif_register_decoder_plugin.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_file(struct heif_context *, const char *filename, const struct heif_reading_options *)
+     * heif_error heif_register_decoder_plugin(const heif_decoder_plugin *)
      * }
      */
-    public static MethodHandle heif_context_read_from_file$handle() {
-        return heif_context_read_from_file.HANDLE;
+    public static MethodHandle heif_register_decoder_plugin$handle() {
+        return heif_register_decoder_plugin.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_register_decoder_plugin(const heif_decoder_plugin *)
+     * }
+     */
+    public static MemorySegment heif_register_decoder_plugin$address() {
+        return heif_register_decoder_plugin.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_file(struct heif_context *, const char *filename, const struct heif_reading_options *)
+     * heif_error heif_register_decoder_plugin(const heif_decoder_plugin *)
      * }
      */
-    public static MemorySegment heif_context_read_from_file(SegmentAllocator allocator, MemorySegment x0, MemorySegment filename, MemorySegment x2) {
-        var mh$ = heif_context_read_from_file.HANDLE;
+    public static MemorySegment heif_register_decoder_plugin(SegmentAllocator allocator, MemorySegment x0) {
+        var mh$ = heif_register_decoder_plugin.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_read_from_file", allocator, x0, filename, x2);
+                traceDowncall("heif_register_decoder_plugin", allocator, x0);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, x0, filename, x2);
+            return (MemorySegment)mh$.invokeExact(allocator, x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_read_from_memory {
+    private static class heif_register_encoder_plugin {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_LONG_LONG,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_read_from_memory"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_register_encoder_plugin");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_memory(struct heif_context *, const void *mem, size_t size, const struct heif_reading_options *)
+     * heif_error heif_register_encoder_plugin(const heif_encoder_plugin *)
      * }
      */
-    public static FunctionDescriptor heif_context_read_from_memory$descriptor() {
-        return heif_context_read_from_memory.DESC;
+    public static FunctionDescriptor heif_register_encoder_plugin$descriptor() {
+        return heif_register_encoder_plugin.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_memory(struct heif_context *, const void *mem, size_t size, const struct heif_reading_options *)
+     * heif_error heif_register_encoder_plugin(const heif_encoder_plugin *)
      * }
      */
-    public static MethodHandle heif_context_read_from_memory$handle() {
-        return heif_context_read_from_memory.HANDLE;
+    public static MethodHandle heif_register_encoder_plugin$handle() {
+        return heif_register_encoder_plugin.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_register_encoder_plugin(const heif_encoder_plugin *)
+     * }
+     */
+    public static MemorySegment heif_register_encoder_plugin$address() {
+        return heif_register_encoder_plugin.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_memory(struct heif_context *, const void *mem, size_t size, const struct heif_reading_options *)
+     * heif_error heif_register_encoder_plugin(const heif_encoder_plugin *)
      * }
      */
-    public static MemorySegment heif_context_read_from_memory(SegmentAllocator allocator, MemorySegment x0, MemorySegment mem, long size, MemorySegment x3) {
-        var mh$ = heif_context_read_from_memory.HANDLE;
+    public static MemorySegment heif_register_encoder_plugin(SegmentAllocator allocator, MemorySegment x0) {
+        var mh$ = heif_register_encoder_plugin.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_read_from_memory", allocator, x0, mem, size, x3);
+                traceDowncall("heif_register_encoder_plugin", allocator, x0);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, x0, mem, size, x3);
+            return (MemorySegment)mh$.invokeExact(allocator, x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_read_from_memory_without_copy {
+    private static class heif_register_decoder {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_error.layout(),
             heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_LONG_LONG,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_read_from_memory_without_copy"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_register_decoder");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_memory_without_copy(struct heif_context *, const void *mem, size_t size, const struct heif_reading_options *)
+     * heif_error heif_register_decoder(heif_context *heif, const heif_decoder_plugin *)
      * }
      */
-    public static FunctionDescriptor heif_context_read_from_memory_without_copy$descriptor() {
-        return heif_context_read_from_memory_without_copy.DESC;
+    public static FunctionDescriptor heif_register_decoder$descriptor() {
+        return heif_register_decoder.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_memory_without_copy(struct heif_context *, const void *mem, size_t size, const struct heif_reading_options *)
+     * heif_error heif_register_decoder(heif_context *heif, const heif_decoder_plugin *)
      * }
      */
-    public static MethodHandle heif_context_read_from_memory_without_copy$handle() {
-        return heif_context_read_from_memory_without_copy.HANDLE;
+    public static MethodHandle heif_register_decoder$handle() {
+        return heif_register_decoder.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_register_decoder(heif_context *heif, const heif_decoder_plugin *)
+     * }
+     */
+    public static MemorySegment heif_register_decoder$address() {
+        return heif_register_decoder.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_memory_without_copy(struct heif_context *, const void *mem, size_t size, const struct heif_reading_options *)
+     * heif_error heif_register_decoder(heif_context *heif, const heif_decoder_plugin *)
      * }
      */
-    public static MemorySegment heif_context_read_from_memory_without_copy(SegmentAllocator allocator, MemorySegment x0, MemorySegment mem, long size, MemorySegment x3) {
-        var mh$ = heif_context_read_from_memory_without_copy.HANDLE;
+    public static MemorySegment heif_register_decoder(SegmentAllocator allocator, MemorySegment heif, MemorySegment x1) {
+        var mh$ = heif_register_decoder.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_read_from_memory_without_copy", allocator, x0, mem, size, x3);
+                traceDowncall("heif_register_decoder", allocator, heif, x1);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, x0, mem, size, x3);
+            return (MemorySegment)mh$.invokeExact(allocator, heif, x1);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
-
-    private static class heif_context_read_from_reader {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_read_from_reader"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_reader(struct heif_context *, const struct heif_reader *reader, void *userdata, const struct heif_reading_options *)
-     * }
-     */
-    public static FunctionDescriptor heif_context_read_from_reader$descriptor() {
-        return heif_context_read_from_reader.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_reader(struct heif_context *, const struct heif_reader *reader, void *userdata, const struct heif_reading_options *)
-     * }
-     */
-    public static MethodHandle heif_context_read_from_reader$handle() {
-        return heif_context_read_from_reader.HANDLE;
-    }
+    private static final int heif_chroma_undefined = (int)99L;
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_context_read_from_reader(struct heif_context *, const struct heif_reader *reader, void *userdata, const struct heif_reading_options *)
+     * enum heif_chroma.heif_chroma_undefined = 99
      * }
      */
-    public static MemorySegment heif_context_read_from_reader(SegmentAllocator allocator, MemorySegment x0, MemorySegment reader, MemorySegment userdata, MemorySegment x3) {
-        var mh$ = heif_context_read_from_reader.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_read_from_reader", allocator, x0, reader, userdata, x3);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, x0, reader, userdata, x3);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
+    public static int heif_chroma_undefined() {
+        return heif_chroma_undefined;
+    }
+    private static final int heif_chroma_planar = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma.heif_chroma_planar = 0
+     * }
+     */
+    public static int heif_chroma_planar() {
+        return heif_chroma_planar;
+    }
+    private static final int heif_chroma_420 = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma.heif_chroma_420 = 1
+     * }
+     */
+    public static int heif_chroma_420() {
+        return heif_chroma_420;
+    }
+    private static final int heif_chroma_422 = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma.heif_chroma_422 = 2
+     * }
+     */
+    public static int heif_chroma_422() {
+        return heif_chroma_422;
+    }
+    private static final int heif_chroma_444 = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma.heif_chroma_444 = 3
+     * }
+     */
+    public static int heif_chroma_444() {
+        return heif_chroma_444;
+    }
+    private static final int heif_chroma_interleaved_RGB = (int)10L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma.heif_chroma_interleaved_RGB = 10
+     * }
+     */
+    public static int heif_chroma_interleaved_RGB() {
+        return heif_chroma_interleaved_RGB;
+    }
+    private static final int heif_chroma_interleaved_RGBA = (int)11L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma.heif_chroma_interleaved_RGBA = 11
+     * }
+     */
+    public static int heif_chroma_interleaved_RGBA() {
+        return heif_chroma_interleaved_RGBA;
+    }
+    private static final int heif_chroma_interleaved_RRGGBB_BE = (int)12L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma.heif_chroma_interleaved_RRGGBB_BE = 12
+     * }
+     */
+    public static int heif_chroma_interleaved_RRGGBB_BE() {
+        return heif_chroma_interleaved_RRGGBB_BE;
+    }
+    private static final int heif_chroma_interleaved_RRGGBBAA_BE = (int)13L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma.heif_chroma_interleaved_RRGGBBAA_BE = 13
+     * }
+     */
+    public static int heif_chroma_interleaved_RRGGBBAA_BE() {
+        return heif_chroma_interleaved_RRGGBBAA_BE;
+    }
+    private static final int heif_chroma_interleaved_RRGGBB_LE = (int)14L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma.heif_chroma_interleaved_RRGGBB_LE = 14
+     * }
+     */
+    public static int heif_chroma_interleaved_RRGGBB_LE() {
+        return heif_chroma_interleaved_RRGGBB_LE;
+    }
+    private static final int heif_chroma_interleaved_RRGGBBAA_LE = (int)15L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma.heif_chroma_interleaved_RRGGBBAA_LE = 15
+     * }
+     */
+    public static int heif_chroma_interleaved_RRGGBBAA_LE() {
+        return heif_chroma_interleaved_RRGGBBAA_LE;
+    }
+    private static final int heif_colorspace_undefined = (int)99L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_colorspace.heif_colorspace_undefined = 99
+     * }
+     */
+    public static int heif_colorspace_undefined() {
+        return heif_colorspace_undefined;
+    }
+    private static final int heif_colorspace_YCbCr = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_colorspace.heif_colorspace_YCbCr = 0
+     * }
+     */
+    public static int heif_colorspace_YCbCr() {
+        return heif_colorspace_YCbCr;
+    }
+    private static final int heif_colorspace_RGB = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_colorspace.heif_colorspace_RGB = 1
+     * }
+     */
+    public static int heif_colorspace_RGB() {
+        return heif_colorspace_RGB;
+    }
+    private static final int heif_colorspace_monochrome = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_colorspace.heif_colorspace_monochrome = 2
+     * }
+     */
+    public static int heif_colorspace_monochrome() {
+        return heif_colorspace_monochrome;
+    }
+    private static final int heif_colorspace_custom = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_colorspace.heif_colorspace_custom = 3
+     * }
+     */
+    public static int heif_colorspace_custom() {
+        return heif_colorspace_custom;
+    }
+    private static final int heif_colorspace_filter_array = (int)4L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_colorspace.heif_colorspace_filter_array = 4
+     * }
+     */
+    public static int heif_colorspace_filter_array() {
+        return heif_colorspace_filter_array;
+    }
+    private static final int heif_channel_Y = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_Y = 0
+     * }
+     */
+    public static int heif_channel_Y() {
+        return heif_channel_Y;
+    }
+    private static final int heif_channel_Cb = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_Cb = 1
+     * }
+     */
+    public static int heif_channel_Cb() {
+        return heif_channel_Cb;
+    }
+    private static final int heif_channel_Cr = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_Cr = 2
+     * }
+     */
+    public static int heif_channel_Cr() {
+        return heif_channel_Cr;
+    }
+    private static final int heif_channel_R = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_R = 3
+     * }
+     */
+    public static int heif_channel_R() {
+        return heif_channel_R;
+    }
+    private static final int heif_channel_G = (int)4L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_G = 4
+     * }
+     */
+    public static int heif_channel_G() {
+        return heif_channel_G;
+    }
+    private static final int heif_channel_B = (int)5L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_B = 5
+     * }
+     */
+    public static int heif_channel_B() {
+        return heif_channel_B;
+    }
+    private static final int heif_channel_Alpha = (int)6L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_Alpha = 6
+     * }
+     */
+    public static int heif_channel_Alpha() {
+        return heif_channel_Alpha;
+    }
+    private static final int heif_channel_interleaved = (int)10L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_interleaved = 10
+     * }
+     */
+    public static int heif_channel_interleaved() {
+        return heif_channel_interleaved;
+    }
+    private static final int heif_channel_filter_array = (int)11L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_filter_array = 11
+     * }
+     */
+    public static int heif_channel_filter_array() {
+        return heif_channel_filter_array;
+    }
+    private static final int heif_channel_depth = (int)12L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_depth = 12
+     * }
+     */
+    public static int heif_channel_depth() {
+        return heif_channel_depth;
+    }
+    private static final int heif_channel_disparity = (int)13L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_disparity = 13
+     * }
+     */
+    public static int heif_channel_disparity() {
+        return heif_channel_disparity;
+    }
+    private static final int heif_channel_unknown = (int)65535L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_channel.heif_channel_unknown = 65535
+     * }
+     */
+    public static int heif_channel_unknown() {
+        return heif_channel_unknown;
     }
 
-    private static class heif_context_get_number_of_top_level_images {
+    private static class heif_image_get_colorspace {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_h.C_INT,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_get_number_of_top_level_images"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_colorspace");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_context_get_number_of_top_level_images(struct heif_context *ctx)
+     * heif_colorspace heif_image_get_colorspace(const heif_image *)
      * }
      */
-    public static FunctionDescriptor heif_context_get_number_of_top_level_images$descriptor() {
-        return heif_context_get_number_of_top_level_images.DESC;
+    public static FunctionDescriptor heif_image_get_colorspace$descriptor() {
+        return heif_image_get_colorspace.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_context_get_number_of_top_level_images(struct heif_context *ctx)
+     * heif_colorspace heif_image_get_colorspace(const heif_image *)
      * }
      */
-    public static MethodHandle heif_context_get_number_of_top_level_images$handle() {
-        return heif_context_get_number_of_top_level_images.HANDLE;
+    public static MethodHandle heif_image_get_colorspace$handle() {
+        return heif_image_get_colorspace.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_colorspace heif_image_get_colorspace(const heif_image *)
+     * }
+     */
+    public static MemorySegment heif_image_get_colorspace$address() {
+        return heif_image_get_colorspace.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_context_get_number_of_top_level_images(struct heif_context *ctx)
+     * heif_colorspace heif_image_get_colorspace(const heif_image *)
      * }
      */
-    public static int heif_context_get_number_of_top_level_images(MemorySegment ctx) {
-        var mh$ = heif_context_get_number_of_top_level_images.HANDLE;
+    public static int heif_image_get_colorspace(MemorySegment x0) {
+        var mh$ = heif_image_get_colorspace.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_get_number_of_top_level_images", ctx);
+                traceDowncall("heif_image_get_colorspace", x0);
             }
-            return (int)mh$.invokeExact(ctx);
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_is_top_level_image_ID {
+    private static class heif_image_get_chroma_format {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_chroma_format");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_chroma heif_image_get_chroma_format(const heif_image *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_chroma_format$descriptor() {
+        return heif_image_get_chroma_format.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_chroma heif_image_get_chroma_format(const heif_image *)
+     * }
+     */
+    public static MethodHandle heif_image_get_chroma_format$handle() {
+        return heif_image_get_chroma_format.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_chroma heif_image_get_chroma_format(const heif_image *)
+     * }
+     */
+    public static MemorySegment heif_image_get_chroma_format$address() {
+        return heif_image_get_chroma_format.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_chroma heif_image_get_chroma_format(const heif_image *)
+     * }
+     */
+    public static int heif_image_get_chroma_format(MemorySegment x0) {
+        var mh$ = heif_image_get_chroma_format.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_chroma_format", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_width {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_h.C_INT,
             heif_h.C_POINTER,
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_is_top_level_image_ID"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_width");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_context_is_top_level_image_ID(struct heif_context *ctx, heif_item_id id)
+     * int heif_image_get_width(const heif_image *img, heif_channel channel)
      * }
      */
-    public static FunctionDescriptor heif_context_is_top_level_image_ID$descriptor() {
-        return heif_context_is_top_level_image_ID.DESC;
+    public static FunctionDescriptor heif_image_get_width$descriptor() {
+        return heif_image_get_width.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_context_is_top_level_image_ID(struct heif_context *ctx, heif_item_id id)
+     * int heif_image_get_width(const heif_image *img, heif_channel channel)
      * }
      */
-    public static MethodHandle heif_context_is_top_level_image_ID$handle() {
-        return heif_context_is_top_level_image_ID.HANDLE;
+    public static MethodHandle heif_image_get_width$handle() {
+        return heif_image_get_width.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_get_width(const heif_image *img, heif_channel channel)
+     * }
+     */
+    public static MemorySegment heif_image_get_width$address() {
+        return heif_image_get_width.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_context_is_top_level_image_ID(struct heif_context *ctx, heif_item_id id)
+     * int heif_image_get_width(const heif_image *img, heif_channel channel)
      * }
      */
-    public static int heif_context_is_top_level_image_ID(MemorySegment ctx, int id) {
-        var mh$ = heif_context_is_top_level_image_ID.HANDLE;
+    public static int heif_image_get_width(MemorySegment img, int channel) {
+        var mh$ = heif_image_get_width.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_is_top_level_image_ID", ctx, id);
+                traceDowncall("heif_image_get_width", img, channel);
             }
-            return (int)mh$.invokeExact(ctx, id);
+            return (int)mh$.invokeExact(img, channel);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_get_list_of_top_level_image_IDs {
+    private static class heif_image_get_height {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_h.C_INT,
-            heif_h.C_POINTER,
             heif_h.C_POINTER,
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_get_list_of_top_level_image_IDs"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_height");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_context_get_list_of_top_level_image_IDs(struct heif_context *ctx, heif_item_id *ID_array, int count)
+     * int heif_image_get_height(const heif_image *img, heif_channel channel)
      * }
      */
-    public static FunctionDescriptor heif_context_get_list_of_top_level_image_IDs$descriptor() {
-        return heif_context_get_list_of_top_level_image_IDs.DESC;
+    public static FunctionDescriptor heif_image_get_height$descriptor() {
+        return heif_image_get_height.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_context_get_list_of_top_level_image_IDs(struct heif_context *ctx, heif_item_id *ID_array, int count)
+     * int heif_image_get_height(const heif_image *img, heif_channel channel)
      * }
      */
-    public static MethodHandle heif_context_get_list_of_top_level_image_IDs$handle() {
-        return heif_context_get_list_of_top_level_image_IDs.HANDLE;
+    public static MethodHandle heif_image_get_height$handle() {
+        return heif_image_get_height.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_get_height(const heif_image *img, heif_channel channel)
+     * }
+     */
+    public static MemorySegment heif_image_get_height$address() {
+        return heif_image_get_height.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_context_get_list_of_top_level_image_IDs(struct heif_context *ctx, heif_item_id *ID_array, int count)
+     * int heif_image_get_height(const heif_image *img, heif_channel channel)
      * }
      */
-    public static int heif_context_get_list_of_top_level_image_IDs(MemorySegment ctx, MemorySegment ID_array, int count) {
-        var mh$ = heif_context_get_list_of_top_level_image_IDs.HANDLE;
+    public static int heif_image_get_height(MemorySegment img, int channel) {
+        var mh$ = heif_image_get_height.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_get_list_of_top_level_image_IDs", ctx, ID_array, count);
+                traceDowncall("heif_image_get_height", img, channel);
             }
-            return (int)mh$.invokeExact(ctx, ID_array, count);
+            return (int)mh$.invokeExact(img, channel);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_get_primary_image_ID {
+    private static class heif_image_get_primary_width {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_get_primary_image_ID"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_get_primary_image_ID(struct heif_context *ctx, heif_item_id *id)
-     * }
-     */
-    public static FunctionDescriptor heif_context_get_primary_image_ID$descriptor() {
-        return heif_context_get_primary_image_ID.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_get_primary_image_ID(struct heif_context *ctx, heif_item_id *id)
-     * }
-     */
-    public static MethodHandle heif_context_get_primary_image_ID$handle() {
-        return heif_context_get_primary_image_ID.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_context_get_primary_image_ID(struct heif_context *ctx, heif_item_id *id)
-     * }
-     */
-    public static MemorySegment heif_context_get_primary_image_ID(SegmentAllocator allocator, MemorySegment ctx, MemorySegment id) {
-        var mh$ = heif_context_get_primary_image_ID.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_get_primary_image_ID", allocator, ctx, id);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, ctx, id);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_context_get_primary_image_handle {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_get_primary_image_handle"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_get_primary_image_handle(struct heif_context *ctx, struct heif_image_handle **)
-     * }
-     */
-    public static FunctionDescriptor heif_context_get_primary_image_handle$descriptor() {
-        return heif_context_get_primary_image_handle.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_get_primary_image_handle(struct heif_context *ctx, struct heif_image_handle **)
-     * }
-     */
-    public static MethodHandle heif_context_get_primary_image_handle$handle() {
-        return heif_context_get_primary_image_handle.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_context_get_primary_image_handle(struct heif_context *ctx, struct heif_image_handle **)
-     * }
-     */
-    public static MemorySegment heif_context_get_primary_image_handle(SegmentAllocator allocator, MemorySegment ctx, MemorySegment x1) {
-        var mh$ = heif_context_get_primary_image_handle.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_get_primary_image_handle", allocator, ctx, x1);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, ctx, x1);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_context_get_primary_image_handle_alloc {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_POINTER,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_get_primary_image_handle_alloc"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_image_handle *heif_context_get_primary_image_handle_alloc(struct heif_context *ctx)
-     * }
-     */
-    public static FunctionDescriptor heif_context_get_primary_image_handle_alloc$descriptor() {
-        return heif_context_get_primary_image_handle_alloc.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_image_handle *heif_context_get_primary_image_handle_alloc(struct heif_context *ctx)
-     * }
-     */
-    public static MethodHandle heif_context_get_primary_image_handle_alloc$handle() {
-        return heif_context_get_primary_image_handle_alloc.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_image_handle *heif_context_get_primary_image_handle_alloc(struct heif_context *ctx)
-     * }
-     */
-    public static MemorySegment heif_context_get_primary_image_handle_alloc(MemorySegment ctx) {
-        var mh$ = heif_context_get_primary_image_handle_alloc.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_get_primary_image_handle_alloc", ctx);
-            }
-            return (MemorySegment)mh$.invokeExact(ctx);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_context_get_image_handle {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
             heif_h.C_INT,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_get_image_handle"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_primary_width");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_get_image_handle(struct heif_context *ctx, heif_item_id id, struct heif_image_handle **)
+     * int heif_image_get_primary_width(const heif_image *img)
      * }
      */
-    public static FunctionDescriptor heif_context_get_image_handle$descriptor() {
-        return heif_context_get_image_handle.DESC;
+    public static FunctionDescriptor heif_image_get_primary_width$descriptor() {
+        return heif_image_get_primary_width.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_get_image_handle(struct heif_context *ctx, heif_item_id id, struct heif_image_handle **)
+     * int heif_image_get_primary_width(const heif_image *img)
      * }
      */
-    public static MethodHandle heif_context_get_image_handle$handle() {
-        return heif_context_get_image_handle.HANDLE;
+    public static MethodHandle heif_image_get_primary_width$handle() {
+        return heif_image_get_primary_width.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_get_primary_width(const heif_image *img)
+     * }
+     */
+    public static MemorySegment heif_image_get_primary_width$address() {
+        return heif_image_get_primary_width.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_context_get_image_handle(struct heif_context *ctx, heif_item_id id, struct heif_image_handle **)
+     * int heif_image_get_primary_width(const heif_image *img)
      * }
      */
-    public static MemorySegment heif_context_get_image_handle(SegmentAllocator allocator, MemorySegment ctx, int id, MemorySegment x2) {
-        var mh$ = heif_context_get_image_handle.HANDLE;
+    public static int heif_image_get_primary_width(MemorySegment img) {
+        var mh$ = heif_image_get_primary_width.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_get_image_handle", allocator, ctx, id, x2);
+                traceDowncall("heif_image_get_primary_width", img);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, ctx, id, x2);
+            return (int)mh$.invokeExact(img);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_debug_dump_boxes_to_file {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+    private static class heif_image_get_primary_height {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_primary_height");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_get_primary_height(const heif_image *img)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_primary_height$descriptor() {
+        return heif_image_get_primary_height.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_get_primary_height(const heif_image *img)
+     * }
+     */
+    public static MethodHandle heif_image_get_primary_height$handle() {
+        return heif_image_get_primary_height.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_get_primary_height(const heif_image *img)
+     * }
+     */
+    public static MemorySegment heif_image_get_primary_height$address() {
+        return heif_image_get_primary_height.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_get_primary_height(const heif_image *img)
+     * }
+     */
+    public static int heif_image_get_primary_height(MemorySegment img) {
+        var mh$ = heif_image_get_primary_height.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_primary_height", img);
+            }
+            return (int)mh$.invokeExact(img);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_crop {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_crop");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_crop(heif_image *img, int left, int right, int top, int bottom)
+     * }
+     */
+    public static FunctionDescriptor heif_image_crop$descriptor() {
+        return heif_image_crop.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_crop(heif_image *img, int left, int right, int top, int bottom)
+     * }
+     */
+    public static MethodHandle heif_image_crop$handle() {
+        return heif_image_crop.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_crop(heif_image *img, int left, int right, int top, int bottom)
+     * }
+     */
+    public static MemorySegment heif_image_crop$address() {
+        return heif_image_crop.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_crop(heif_image *img, int left, int right, int top, int bottom)
+     * }
+     */
+    public static MemorySegment heif_image_crop(SegmentAllocator allocator, MemorySegment img, int left, int right, int top, int bottom) {
+        var mh$ = heif_image_crop.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_crop", allocator, img, left, right, top, bottom);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, img, left, right, top, bottom);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_extract_area {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_extract_area");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_extract_area(const heif_image *, uint32_t x0, uint32_t y0, uint32_t w, uint32_t h, const heif_security_limits *limits, heif_image **out_image)
+     * }
+     */
+    public static FunctionDescriptor heif_image_extract_area$descriptor() {
+        return heif_image_extract_area.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_extract_area(const heif_image *, uint32_t x0, uint32_t y0, uint32_t w, uint32_t h, const heif_security_limits *limits, heif_image **out_image)
+     * }
+     */
+    public static MethodHandle heif_image_extract_area$handle() {
+        return heif_image_extract_area.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_extract_area(const heif_image *, uint32_t x0, uint32_t y0, uint32_t w, uint32_t h, const heif_security_limits *limits, heif_image **out_image)
+     * }
+     */
+    public static MemorySegment heif_image_extract_area$address() {
+        return heif_image_extract_area.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_extract_area(const heif_image *, uint32_t x0, uint32_t y0, uint32_t w, uint32_t h, const heif_security_limits *limits, heif_image **out_image)
+     * }
+     */
+    public static MemorySegment heif_image_extract_area(SegmentAllocator allocator, MemorySegment image, int x0, int y0, int w, int h, MemorySegment limits, MemorySegment out_image) {
+        var mh$ = heif_image_extract_area.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_extract_area", allocator, image, x0, y0, w, h, limits, out_image);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, image, x0, y0, w, h, limits, out_image);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_bits_per_pixel {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
             heif_h.C_POINTER,
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_debug_dump_boxes_to_file"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_bits_per_pixel");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_context_debug_dump_boxes_to_file(struct heif_context *ctx, int fd)
+     * int heif_image_get_bits_per_pixel(const heif_image *, heif_channel channel)
      * }
      */
-    public static FunctionDescriptor heif_context_debug_dump_boxes_to_file$descriptor() {
-        return heif_context_debug_dump_boxes_to_file.DESC;
+    public static FunctionDescriptor heif_image_get_bits_per_pixel$descriptor() {
+        return heif_image_get_bits_per_pixel.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_context_debug_dump_boxes_to_file(struct heif_context *ctx, int fd)
+     * int heif_image_get_bits_per_pixel(const heif_image *, heif_channel channel)
      * }
      */
-    public static MethodHandle heif_context_debug_dump_boxes_to_file$handle() {
-        return heif_context_debug_dump_boxes_to_file.HANDLE;
+    public static MethodHandle heif_image_get_bits_per_pixel$handle() {
+        return heif_image_get_bits_per_pixel.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_get_bits_per_pixel(const heif_image *, heif_channel channel)
+     * }
+     */
+    public static MemorySegment heif_image_get_bits_per_pixel$address() {
+        return heif_image_get_bits_per_pixel.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_context_debug_dump_boxes_to_file(struct heif_context *ctx, int fd)
+     * int heif_image_get_bits_per_pixel(const heif_image *, heif_channel channel)
      * }
      */
-    public static void heif_context_debug_dump_boxes_to_file(MemorySegment ctx, int fd) {
-        var mh$ = heif_context_debug_dump_boxes_to_file.HANDLE;
+    public static int heif_image_get_bits_per_pixel(MemorySegment x0, int channel) {
+        var mh$ = heif_image_get_bits_per_pixel.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_debug_dump_boxes_to_file", ctx, fd);
+                traceDowncall("heif_image_get_bits_per_pixel", x0, channel);
             }
-            mh$.invokeExact(ctx, fd);
+            return (int)mh$.invokeExact(x0, channel);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_set_maximum_image_size_limit {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+    private static class heif_image_get_bits_per_pixel_range {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
             heif_h.C_POINTER,
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_set_maximum_image_size_limit"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_bits_per_pixel_range");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_context_set_maximum_image_size_limit(struct heif_context *ctx, int maximum_width)
+     * int heif_image_get_bits_per_pixel_range(const heif_image *, heif_channel channel)
      * }
      */
-    public static FunctionDescriptor heif_context_set_maximum_image_size_limit$descriptor() {
-        return heif_context_set_maximum_image_size_limit.DESC;
+    public static FunctionDescriptor heif_image_get_bits_per_pixel_range$descriptor() {
+        return heif_image_get_bits_per_pixel_range.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_context_set_maximum_image_size_limit(struct heif_context *ctx, int maximum_width)
+     * int heif_image_get_bits_per_pixel_range(const heif_image *, heif_channel channel)
      * }
      */
-    public static MethodHandle heif_context_set_maximum_image_size_limit$handle() {
-        return heif_context_set_maximum_image_size_limit.HANDLE;
+    public static MethodHandle heif_image_get_bits_per_pixel_range$handle() {
+        return heif_image_get_bits_per_pixel_range.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_get_bits_per_pixel_range(const heif_image *, heif_channel channel)
+     * }
+     */
+    public static MemorySegment heif_image_get_bits_per_pixel_range$address() {
+        return heif_image_get_bits_per_pixel_range.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_context_set_maximum_image_size_limit(struct heif_context *ctx, int maximum_width)
+     * int heif_image_get_bits_per_pixel_range(const heif_image *, heif_channel channel)
      * }
      */
-    public static void heif_context_set_maximum_image_size_limit(MemorySegment ctx, int maximum_width) {
-        var mh$ = heif_context_set_maximum_image_size_limit.HANDLE;
+    public static int heif_image_get_bits_per_pixel_range(MemorySegment x0, int channel) {
+        var mh$ = heif_image_get_bits_per_pixel_range.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_set_maximum_image_size_limit", ctx, maximum_width);
+                traceDowncall("heif_image_get_bits_per_pixel_range", x0, channel);
             }
-            mh$.invokeExact(ctx, maximum_width);
+            return (int)mh$.invokeExact(x0, channel);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_set_max_decoding_threads {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+    private static class heif_image_has_channel {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
             heif_h.C_POINTER,
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_set_max_decoding_threads"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_has_channel");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_context_set_max_decoding_threads(struct heif_context *ctx, int max_threads)
+     * int heif_image_has_channel(const heif_image *, heif_channel channel)
      * }
      */
-    public static FunctionDescriptor heif_context_set_max_decoding_threads$descriptor() {
-        return heif_context_set_max_decoding_threads.DESC;
+    public static FunctionDescriptor heif_image_has_channel$descriptor() {
+        return heif_image_has_channel.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_context_set_max_decoding_threads(struct heif_context *ctx, int max_threads)
+     * int heif_image_has_channel(const heif_image *, heif_channel channel)
      * }
      */
-    public static MethodHandle heif_context_set_max_decoding_threads$handle() {
-        return heif_context_set_max_decoding_threads.HANDLE;
+    public static MethodHandle heif_image_has_channel$handle() {
+        return heif_image_has_channel.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_has_channel(const heif_image *, heif_channel channel)
+     * }
+     */
+    public static MemorySegment heif_image_has_channel$address() {
+        return heif_image_has_channel.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_context_set_max_decoding_threads(struct heif_context *ctx, int max_threads)
+     * int heif_image_has_channel(const heif_image *, heif_channel channel)
      * }
      */
-    public static void heif_context_set_max_decoding_threads(MemorySegment ctx, int max_threads) {
-        var mh$ = heif_context_set_max_decoding_threads.HANDLE;
+    public static int heif_image_has_channel(MemorySegment x0, int channel) {
+        var mh$ = heif_image_has_channel.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_set_max_decoding_threads", ctx, max_threads);
+                traceDowncall("heif_image_has_channel", x0, channel);
             }
-            mh$.invokeExact(ctx, max_threads);
+            return (int)mh$.invokeExact(x0, channel);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_image_handle_release {
+    private static class heif_image_get_plane_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_plane_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_plane_readonly(const heif_image *, heif_channel channel, int *out_stride)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_plane_readonly$descriptor() {
+        return heif_image_get_plane_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_plane_readonly(const heif_image *, heif_channel channel, int *out_stride)
+     * }
+     */
+    public static MethodHandle heif_image_get_plane_readonly$handle() {
+        return heif_image_get_plane_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_plane_readonly(const heif_image *, heif_channel channel, int *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_plane_readonly$address() {
+        return heif_image_get_plane_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_plane_readonly(const heif_image *, heif_channel channel, int *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_plane_readonly(MemorySegment x0, int channel, MemorySegment out_stride) {
+        var mh$ = heif_image_get_plane_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_plane_readonly", x0, channel, out_stride);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, channel, out_stride);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_plane {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_plane");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_plane(heif_image *, heif_channel channel, int *out_stride)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_plane$descriptor() {
+        return heif_image_get_plane.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_plane(heif_image *, heif_channel channel, int *out_stride)
+     * }
+     */
+    public static MethodHandle heif_image_get_plane$handle() {
+        return heif_image_get_plane.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_plane(heif_image *, heif_channel channel, int *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_plane$address() {
+        return heif_image_get_plane.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_plane(heif_image *, heif_channel channel, int *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_plane(MemorySegment x0, int channel, MemorySegment out_stride) {
+        var mh$ = heif_image_get_plane.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_plane", x0, channel, out_stride);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, channel, out_stride);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_plane_readonly2 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_plane_readonly2");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_plane_readonly2(const heif_image *, heif_channel channel, size_t *out_stride)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_plane_readonly2$descriptor() {
+        return heif_image_get_plane_readonly2.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_plane_readonly2(const heif_image *, heif_channel channel, size_t *out_stride)
+     * }
+     */
+    public static MethodHandle heif_image_get_plane_readonly2$handle() {
+        return heif_image_get_plane_readonly2.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_plane_readonly2(const heif_image *, heif_channel channel, size_t *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_plane_readonly2$address() {
+        return heif_image_get_plane_readonly2.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_plane_readonly2(const heif_image *, heif_channel channel, size_t *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_plane_readonly2(MemorySegment x0, int channel, MemorySegment out_stride) {
+        var mh$ = heif_image_get_plane_readonly2.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_plane_readonly2", x0, channel, out_stride);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, channel, out_stride);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_plane2 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_plane2");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_plane2(heif_image *, heif_channel channel, size_t *out_stride)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_plane2$descriptor() {
+        return heif_image_get_plane2.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_plane2(heif_image *, heif_channel channel, size_t *out_stride)
+     * }
+     */
+    public static MethodHandle heif_image_get_plane2$handle() {
+        return heif_image_get_plane2.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_plane2(heif_image *, heif_channel channel, size_t *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_plane2$address() {
+        return heif_image_get_plane2.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_plane2(heif_image *, heif_channel channel, size_t *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_plane2(MemorySegment x0, int channel, MemorySegment out_stride) {
+        var mh$ = heif_image_get_plane2.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_plane2", x0, channel, out_stride);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, channel, out_stride);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_scale_image {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_scale_image");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_scale_image(const heif_image *input, heif_image **output, int width, int height, const heif_scaling_options *options)
+     * }
+     */
+    public static FunctionDescriptor heif_image_scale_image$descriptor() {
+        return heif_image_scale_image.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_scale_image(const heif_image *input, heif_image **output, int width, int height, const heif_scaling_options *options)
+     * }
+     */
+    public static MethodHandle heif_image_scale_image$handle() {
+        return heif_image_scale_image.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_scale_image(const heif_image *input, heif_image **output, int width, int height, const heif_scaling_options *options)
+     * }
+     */
+    public static MemorySegment heif_image_scale_image$address() {
+        return heif_image_scale_image.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_scale_image(const heif_image *input, heif_image **output, int width, int height, const heif_scaling_options *options)
+     * }
+     */
+    public static MemorySegment heif_image_scale_image(SegmentAllocator allocator, MemorySegment input, MemorySegment output, int width, int height, MemorySegment options) {
+        var mh$ = heif_image_scale_image.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_scale_image", allocator, input, output, width, height, options);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, input, output, width, height, options);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_extend_to_size_fill_with_zero {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_extend_to_size_fill_with_zero");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_extend_to_size_fill_with_zero(heif_image *image, uint32_t width, uint32_t height)
+     * }
+     */
+    public static FunctionDescriptor heif_image_extend_to_size_fill_with_zero$descriptor() {
+        return heif_image_extend_to_size_fill_with_zero.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_extend_to_size_fill_with_zero(heif_image *image, uint32_t width, uint32_t height)
+     * }
+     */
+    public static MethodHandle heif_image_extend_to_size_fill_with_zero$handle() {
+        return heif_image_extend_to_size_fill_with_zero.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_extend_to_size_fill_with_zero(heif_image *image, uint32_t width, uint32_t height)
+     * }
+     */
+    public static MemorySegment heif_image_extend_to_size_fill_with_zero$address() {
+        return heif_image_extend_to_size_fill_with_zero.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_extend_to_size_fill_with_zero(heif_image *image, uint32_t width, uint32_t height)
+     * }
+     */
+    public static MemorySegment heif_image_extend_to_size_fill_with_zero(SegmentAllocator allocator, MemorySegment image, int width, int height) {
+        var mh$ = heif_image_extend_to_size_fill_with_zero.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_extend_to_size_fill_with_zero", allocator, image, width, height);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, image, width, height);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_decoding_warnings {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_decoding_warnings");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_get_decoding_warnings(heif_image *image, int first_warning_idx, heif_error *out_warnings, int max_output_buffer_entries)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_decoding_warnings$descriptor() {
+        return heif_image_get_decoding_warnings.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_get_decoding_warnings(heif_image *image, int first_warning_idx, heif_error *out_warnings, int max_output_buffer_entries)
+     * }
+     */
+    public static MethodHandle heif_image_get_decoding_warnings$handle() {
+        return heif_image_get_decoding_warnings.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_get_decoding_warnings(heif_image *image, int first_warning_idx, heif_error *out_warnings, int max_output_buffer_entries)
+     * }
+     */
+    public static MemorySegment heif_image_get_decoding_warnings$address() {
+        return heif_image_get_decoding_warnings.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_get_decoding_warnings(heif_image *image, int first_warning_idx, heif_error *out_warnings, int max_output_buffer_entries)
+     * }
+     */
+    public static int heif_image_get_decoding_warnings(MemorySegment image, int first_warning_idx, MemorySegment out_warnings, int max_output_buffer_entries) {
+        var mh$ = heif_image_get_decoding_warnings.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_decoding_warnings", image, first_warning_idx, out_warnings, max_output_buffer_entries);
+            }
+            return (int)mh$.invokeExact(image, first_warning_idx, out_warnings, max_output_buffer_entries);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_add_decoding_warning {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_error.layout()
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_add_decoding_warning");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_add_decoding_warning(heif_image *image, heif_error err)
+     * }
+     */
+    public static FunctionDescriptor heif_image_add_decoding_warning$descriptor() {
+        return heif_image_add_decoding_warning.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_add_decoding_warning(heif_image *image, heif_error err)
+     * }
+     */
+    public static MethodHandle heif_image_add_decoding_warning$handle() {
+        return heif_image_add_decoding_warning.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_add_decoding_warning(heif_image *image, heif_error err)
+     * }
+     */
+    public static MemorySegment heif_image_add_decoding_warning$address() {
+        return heif_image_add_decoding_warning.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_add_decoding_warning(heif_image *image, heif_error err)
+     * }
+     */
+    public static void heif_image_add_decoding_warning(MemorySegment image, MemorySegment err) {
+        var mh$ = heif_image_add_decoding_warning.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_add_decoding_warning", image, err);
+            }
+            mh$.invokeExact(image, err);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_release {
         public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_release"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_release");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_image_handle_release(const struct heif_image_handle *)
+     * void heif_image_release(const heif_image *)
      * }
      */
-    public static FunctionDescriptor heif_image_handle_release$descriptor() {
-        return heif_image_handle_release.DESC;
+    public static FunctionDescriptor heif_image_release$descriptor() {
+        return heif_image_release.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_image_handle_release(const struct heif_image_handle *)
+     * void heif_image_release(const heif_image *)
      * }
      */
-    public static MethodHandle heif_image_handle_release$handle() {
-        return heif_image_handle_release.HANDLE;
+    public static MethodHandle heif_image_release$handle() {
+        return heif_image_release.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_release(const heif_image *)
+     * }
+     */
+    public static MemorySegment heif_image_release$address() {
+        return heif_image_release.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_image_handle_release(const struct heif_image_handle *)
+     * void heif_image_release(const heif_image *)
      * }
      */
-    public static void heif_image_handle_release(MemorySegment x0) {
-        var mh$ = heif_image_handle_release.HANDLE;
+    public static void heif_image_release(MemorySegment x0) {
+        var mh$ = heif_image_release.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_release", x0);
+                traceDowncall("heif_image_release", x0);
             }
             mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_image_handle_is_primary_image {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_is_primary_image"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_is_primary_image(const struct heif_image_handle *handle)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_is_primary_image$descriptor() {
-        return heif_image_handle_is_primary_image.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_is_primary_image(const struct heif_image_handle *handle)
-     * }
-     */
-    public static MethodHandle heif_image_handle_is_primary_image$handle() {
-        return heif_image_handle_is_primary_image.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_is_primary_image(const struct heif_image_handle *handle)
-     * }
-     */
-    public static int heif_image_handle_is_primary_image(MemorySegment handle) {
-        var mh$ = heif_image_handle_is_primary_image.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_is_primary_image", handle);
-            }
-            return (int)mh$.invokeExact(handle);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_width {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_width"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_width(const struct heif_image_handle *handle)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_width$descriptor() {
-        return heif_image_handle_get_width.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_width(const struct heif_image_handle *handle)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_width$handle() {
-        return heif_image_handle_get_width.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_width(const struct heif_image_handle *handle)
-     * }
-     */
-    public static int heif_image_handle_get_width(MemorySegment handle) {
-        var mh$ = heif_image_handle_get_width.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_width", handle);
-            }
-            return (int)mh$.invokeExact(handle);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_height {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_height"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_height(const struct heif_image_handle *handle)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_height$descriptor() {
-        return heif_image_handle_get_height.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_height(const struct heif_image_handle *handle)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_height$handle() {
-        return heif_image_handle_get_height.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_height(const struct heif_image_handle *handle)
-     * }
-     */
-    public static int heif_image_handle_get_height(MemorySegment handle) {
-        var mh$ = heif_image_handle_get_height.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_height", handle);
-            }
-            return (int)mh$.invokeExact(handle);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_has_alpha_channel {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_has_alpha_channel"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_has_alpha_channel(const struct heif_image_handle *)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_has_alpha_channel$descriptor() {
-        return heif_image_handle_has_alpha_channel.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_has_alpha_channel(const struct heif_image_handle *)
-     * }
-     */
-    public static MethodHandle heif_image_handle_has_alpha_channel$handle() {
-        return heif_image_handle_has_alpha_channel.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_has_alpha_channel(const struct heif_image_handle *)
-     * }
-     */
-    public static int heif_image_handle_has_alpha_channel(MemorySegment x0) {
-        var mh$ = heif_image_handle_has_alpha_channel.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_has_alpha_channel", x0);
-            }
-            return (int)mh$.invokeExact(x0);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_is_premultiplied_alpha {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_is_premultiplied_alpha"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_is_premultiplied_alpha(const struct heif_image_handle *)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_is_premultiplied_alpha$descriptor() {
-        return heif_image_handle_is_premultiplied_alpha.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_is_premultiplied_alpha(const struct heif_image_handle *)
-     * }
-     */
-    public static MethodHandle heif_image_handle_is_premultiplied_alpha$handle() {
-        return heif_image_handle_is_premultiplied_alpha.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_is_premultiplied_alpha(const struct heif_image_handle *)
-     * }
-     */
-    public static int heif_image_handle_is_premultiplied_alpha(MemorySegment x0) {
-        var mh$ = heif_image_handle_is_premultiplied_alpha.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_is_premultiplied_alpha", x0);
-            }
-            return (int)mh$.invokeExact(x0);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_luma_bits_per_pixel {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_luma_bits_per_pixel"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_luma_bits_per_pixel(const struct heif_image_handle *)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_luma_bits_per_pixel$descriptor() {
-        return heif_image_handle_get_luma_bits_per_pixel.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_luma_bits_per_pixel(const struct heif_image_handle *)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_luma_bits_per_pixel$handle() {
-        return heif_image_handle_get_luma_bits_per_pixel.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_luma_bits_per_pixel(const struct heif_image_handle *)
-     * }
-     */
-    public static int heif_image_handle_get_luma_bits_per_pixel(MemorySegment x0) {
-        var mh$ = heif_image_handle_get_luma_bits_per_pixel.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_luma_bits_per_pixel", x0);
-            }
-            return (int)mh$.invokeExact(x0);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_chroma_bits_per_pixel {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_chroma_bits_per_pixel"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_chroma_bits_per_pixel(const struct heif_image_handle *)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_chroma_bits_per_pixel$descriptor() {
-        return heif_image_handle_get_chroma_bits_per_pixel.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_chroma_bits_per_pixel(const struct heif_image_handle *)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_chroma_bits_per_pixel$handle() {
-        return heif_image_handle_get_chroma_bits_per_pixel.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_chroma_bits_per_pixel(const struct heif_image_handle *)
-     * }
-     */
-    public static int heif_image_handle_get_chroma_bits_per_pixel(MemorySegment x0) {
-        var mh$ = heif_image_handle_get_chroma_bits_per_pixel.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_chroma_bits_per_pixel", x0);
-            }
-            return (int)mh$.invokeExact(x0);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_ispe_width {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_ispe_width"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_ispe_width(const struct heif_image_handle *handle)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_ispe_width$descriptor() {
-        return heif_image_handle_get_ispe_width.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_ispe_width(const struct heif_image_handle *handle)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_ispe_width$handle() {
-        return heif_image_handle_get_ispe_width.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_ispe_width(const struct heif_image_handle *handle)
-     * }
-     */
-    public static int heif_image_handle_get_ispe_width(MemorySegment handle) {
-        var mh$ = heif_image_handle_get_ispe_width.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_ispe_width", handle);
-            }
-            return (int)mh$.invokeExact(handle);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_ispe_height {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_ispe_height"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_ispe_height(const struct heif_image_handle *handle)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_ispe_height$descriptor() {
-        return heif_image_handle_get_ispe_height.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_ispe_height(const struct heif_image_handle *handle)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_ispe_height$handle() {
-        return heif_image_handle_get_ispe_height.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_ispe_height(const struct heif_image_handle *handle)
-     * }
-     */
-    public static int heif_image_handle_get_ispe_height(MemorySegment handle) {
-        var mh$ = heif_image_handle_get_ispe_height.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_ispe_height", handle);
-            }
-            return (int)mh$.invokeExact(handle);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_has_depth_image {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_has_depth_image"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_has_depth_image(const struct heif_image_handle *)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_has_depth_image$descriptor() {
-        return heif_image_handle_has_depth_image.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_has_depth_image(const struct heif_image_handle *)
-     * }
-     */
-    public static MethodHandle heif_image_handle_has_depth_image$handle() {
-        return heif_image_handle_has_depth_image.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_has_depth_image(const struct heif_image_handle *)
-     * }
-     */
-    public static int heif_image_handle_has_depth_image(MemorySegment x0) {
-        var mh$ = heif_image_handle_has_depth_image.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_has_depth_image", x0);
-            }
-            return (int)mh$.invokeExact(x0);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_number_of_depth_images {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_number_of_depth_images"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_depth_images(const struct heif_image_handle *handle)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_number_of_depth_images$descriptor() {
-        return heif_image_handle_get_number_of_depth_images.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_depth_images(const struct heif_image_handle *handle)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_number_of_depth_images$handle() {
-        return heif_image_handle_get_number_of_depth_images.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_depth_images(const struct heif_image_handle *handle)
-     * }
-     */
-    public static int heif_image_handle_get_number_of_depth_images(MemorySegment handle) {
-        var mh$ = heif_image_handle_get_number_of_depth_images.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_number_of_depth_images", handle);
-            }
-            return (int)mh$.invokeExact(handle);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_list_of_depth_image_IDs {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
+    private static class heif_image_get_pixel_aspect_ratio {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
             heif_h.C_POINTER,
             heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_pixel_aspect_ratio");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_get_pixel_aspect_ratio(const heif_image *, uint32_t *aspect_h, uint32_t *aspect_v)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_pixel_aspect_ratio$descriptor() {
+        return heif_image_get_pixel_aspect_ratio.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_get_pixel_aspect_ratio(const heif_image *, uint32_t *aspect_h, uint32_t *aspect_v)
+     * }
+     */
+    public static MethodHandle heif_image_get_pixel_aspect_ratio$handle() {
+        return heif_image_get_pixel_aspect_ratio.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_get_pixel_aspect_ratio(const heif_image *, uint32_t *aspect_h, uint32_t *aspect_v)
+     * }
+     */
+    public static MemorySegment heif_image_get_pixel_aspect_ratio$address() {
+        return heif_image_get_pixel_aspect_ratio.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_get_pixel_aspect_ratio(const heif_image *, uint32_t *aspect_h, uint32_t *aspect_v)
+     * }
+     */
+    public static void heif_image_get_pixel_aspect_ratio(MemorySegment x0, MemorySegment aspect_h, MemorySegment aspect_v) {
+        var mh$ = heif_image_get_pixel_aspect_ratio.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_pixel_aspect_ratio", x0, aspect_h, aspect_v);
+            }
+            mh$.invokeExact(x0, aspect_h, aspect_v);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_set_pixel_aspect_ratio {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT,
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_list_of_depth_image_IDs"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_set_pixel_aspect_ratio");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_depth_image_IDs(const struct heif_image_handle *handle, heif_item_id *ids, int count)
+     * void heif_image_set_pixel_aspect_ratio(heif_image *, uint32_t aspect_h, uint32_t aspect_v)
      * }
      */
-    public static FunctionDescriptor heif_image_handle_get_list_of_depth_image_IDs$descriptor() {
-        return heif_image_handle_get_list_of_depth_image_IDs.DESC;
+    public static FunctionDescriptor heif_image_set_pixel_aspect_ratio$descriptor() {
+        return heif_image_set_pixel_aspect_ratio.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_depth_image_IDs(const struct heif_image_handle *handle, heif_item_id *ids, int count)
+     * void heif_image_set_pixel_aspect_ratio(heif_image *, uint32_t aspect_h, uint32_t aspect_v)
      * }
      */
-    public static MethodHandle heif_image_handle_get_list_of_depth_image_IDs$handle() {
-        return heif_image_handle_get_list_of_depth_image_IDs.HANDLE;
+    public static MethodHandle heif_image_set_pixel_aspect_ratio$handle() {
+        return heif_image_set_pixel_aspect_ratio.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_set_pixel_aspect_ratio(heif_image *, uint32_t aspect_h, uint32_t aspect_v)
+     * }
+     */
+    public static MemorySegment heif_image_set_pixel_aspect_ratio$address() {
+        return heif_image_set_pixel_aspect_ratio.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_depth_image_IDs(const struct heif_image_handle *handle, heif_item_id *ids, int count)
+     * void heif_image_set_pixel_aspect_ratio(heif_image *, uint32_t aspect_h, uint32_t aspect_v)
      * }
      */
-    public static int heif_image_handle_get_list_of_depth_image_IDs(MemorySegment handle, MemorySegment ids, int count) {
-        var mh$ = heif_image_handle_get_list_of_depth_image_IDs.HANDLE;
+    public static void heif_image_set_pixel_aspect_ratio(MemorySegment x0, int aspect_h, int aspect_v) {
+        var mh$ = heif_image_set_pixel_aspect_ratio.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_list_of_depth_image_IDs", handle, ids, count);
+                traceDowncall("heif_image_set_pixel_aspect_ratio", x0, aspect_h, aspect_v);
             }
-            return (int)mh$.invokeExact(handle, ids, count);
+            mh$.invokeExact(x0, aspect_h, aspect_v);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_image_handle_get_depth_image_handle {
+    private static class heif_image_handle_set_pixel_aspect_ratio {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_set_pixel_aspect_ratio");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_pixel_aspect_ratio(heif_image_handle *, uint32_t aspect_h, uint32_t aspect_v)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_set_pixel_aspect_ratio$descriptor() {
+        return heif_image_handle_set_pixel_aspect_ratio.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_pixel_aspect_ratio(heif_image_handle *, uint32_t aspect_h, uint32_t aspect_v)
+     * }
+     */
+    public static MethodHandle heif_image_handle_set_pixel_aspect_ratio$handle() {
+        return heif_image_handle_set_pixel_aspect_ratio.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_pixel_aspect_ratio(heif_image_handle *, uint32_t aspect_h, uint32_t aspect_v)
+     * }
+     */
+    public static MemorySegment heif_image_handle_set_pixel_aspect_ratio$address() {
+        return heif_image_handle_set_pixel_aspect_ratio.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_set_pixel_aspect_ratio(heif_image_handle *, uint32_t aspect_h, uint32_t aspect_v)
+     * }
+     */
+    public static void heif_image_handle_set_pixel_aspect_ratio(MemorySegment x0, int aspect_h, int aspect_v) {
+        var mh$ = heif_image_handle_set_pixel_aspect_ratio.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_set_pixel_aspect_ratio", x0, aspect_h, aspect_v);
+            }
+            mh$.invokeExact(x0, aspect_h, aspect_v);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_create {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_create");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_create(int width, int height, heif_colorspace colorspace, heif_chroma chroma, heif_image **out_image)
+     * }
+     */
+    public static FunctionDescriptor heif_image_create$descriptor() {
+        return heif_image_create.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_create(int width, int height, heif_colorspace colorspace, heif_chroma chroma, heif_image **out_image)
+     * }
+     */
+    public static MethodHandle heif_image_create$handle() {
+        return heif_image_create.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_create(int width, int height, heif_colorspace colorspace, heif_chroma chroma, heif_image **out_image)
+     * }
+     */
+    public static MemorySegment heif_image_create$address() {
+        return heif_image_create.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_create(int width, int height, heif_colorspace colorspace, heif_chroma chroma, heif_image **out_image)
+     * }
+     */
+    public static MemorySegment heif_image_create(SegmentAllocator allocator, int width, int height, int colorspace, int chroma, MemorySegment out_image) {
+        var mh$ = heif_image_create.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_create", allocator, width, height, colorspace, chroma, out_image);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, width, height, colorspace, chroma, out_image);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_add_plane {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_error.layout(),
             heif_h.C_POINTER,
             heif_h.C_INT,
-            heif_h.C_POINTER
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_depth_image_handle"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_add_plane");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_depth_image_handle(const struct heif_image_handle *handle, heif_item_id depth_image_id, struct heif_image_handle **out_depth_handle)
+     * heif_error heif_image_add_plane(heif_image *image, heif_channel channel, int width, int height, int bit_depth)
      * }
      */
-    public static FunctionDescriptor heif_image_handle_get_depth_image_handle$descriptor() {
-        return heif_image_handle_get_depth_image_handle.DESC;
+    public static FunctionDescriptor heif_image_add_plane$descriptor() {
+        return heif_image_add_plane.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_depth_image_handle(const struct heif_image_handle *handle, heif_item_id depth_image_id, struct heif_image_handle **out_depth_handle)
+     * heif_error heif_image_add_plane(heif_image *image, heif_channel channel, int width, int height, int bit_depth)
      * }
      */
-    public static MethodHandle heif_image_handle_get_depth_image_handle$handle() {
-        return heif_image_handle_get_depth_image_handle.HANDLE;
+    public static MethodHandle heif_image_add_plane$handle() {
+        return heif_image_add_plane.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_add_plane(heif_image *image, heif_channel channel, int width, int height, int bit_depth)
+     * }
+     */
+    public static MemorySegment heif_image_add_plane$address() {
+        return heif_image_add_plane.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_depth_image_handle(const struct heif_image_handle *handle, heif_item_id depth_image_id, struct heif_image_handle **out_depth_handle)
+     * heif_error heif_image_add_plane(heif_image *image, heif_channel channel, int width, int height, int bit_depth)
      * }
      */
-    public static MemorySegment heif_image_handle_get_depth_image_handle(SegmentAllocator allocator, MemorySegment handle, int depth_image_id, MemorySegment out_depth_handle) {
-        var mh$ = heif_image_handle_get_depth_image_handle.HANDLE;
+    public static MemorySegment heif_image_add_plane(SegmentAllocator allocator, MemorySegment image, int channel, int width, int height, int bit_depth) {
+        var mh$ = heif_image_add_plane.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_depth_image_handle", allocator, handle, depth_image_id, out_depth_handle);
+                traceDowncall("heif_image_add_plane", allocator, image, channel, width, height, bit_depth);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, handle, depth_image_id, out_depth_handle);
+            return (MemorySegment)mh$.invokeExact(allocator, image, channel, width, height, bit_depth);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
-    private static final int heif_depth_representation_type_uniform_inverse_Z = (int)0L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_depth_representation_type.heif_depth_representation_type_uniform_inverse_Z = 0
-     * }
-     */
-    public static int heif_depth_representation_type_uniform_inverse_Z() {
-        return heif_depth_representation_type_uniform_inverse_Z;
-    }
-    private static final int heif_depth_representation_type_uniform_disparity = (int)1L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_depth_representation_type.heif_depth_representation_type_uniform_disparity = 1
-     * }
-     */
-    public static int heif_depth_representation_type_uniform_disparity() {
-        return heif_depth_representation_type_uniform_disparity;
-    }
-    private static final int heif_depth_representation_type_uniform_Z = (int)2L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_depth_representation_type.heif_depth_representation_type_uniform_Z = 2
-     * }
-     */
-    public static int heif_depth_representation_type_uniform_Z() {
-        return heif_depth_representation_type_uniform_Z;
-    }
-    private static final int heif_depth_representation_type_nonuniform_disparity = (int)3L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_depth_representation_type.heif_depth_representation_type_nonuniform_disparity = 3
-     * }
-     */
-    public static int heif_depth_representation_type_nonuniform_disparity() {
-        return heif_depth_representation_type_nonuniform_disparity;
+
+    private static class heif_image_add_plane_safe {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_add_plane_safe");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
-    private static class heif_depth_representation_info_free {
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_add_plane_safe(heif_image *image, heif_channel channel, int width, int height, int bit_depth, const heif_security_limits *limits)
+     * }
+     */
+    public static FunctionDescriptor heif_image_add_plane_safe$descriptor() {
+        return heif_image_add_plane_safe.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_add_plane_safe(heif_image *image, heif_channel channel, int width, int height, int bit_depth, const heif_security_limits *limits)
+     * }
+     */
+    public static MethodHandle heif_image_add_plane_safe$handle() {
+        return heif_image_add_plane_safe.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_add_plane_safe(heif_image *image, heif_channel channel, int width, int height, int bit_depth, const heif_security_limits *limits)
+     * }
+     */
+    public static MemorySegment heif_image_add_plane_safe$address() {
+        return heif_image_add_plane_safe.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_add_plane_safe(heif_image *image, heif_channel channel, int width, int height, int bit_depth, const heif_security_limits *limits)
+     * }
+     */
+    public static MemorySegment heif_image_add_plane_safe(SegmentAllocator allocator, MemorySegment image, int channel, int width, int height, int bit_depth, MemorySegment limits) {
+        var mh$ = heif_image_add_plane_safe.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_add_plane_safe", allocator, image, channel, width, height, bit_depth, limits);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, image, channel, width, height, bit_depth, limits);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_set_premultiplied_alpha {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_set_premultiplied_alpha");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_set_premultiplied_alpha(heif_image *image, int is_premultiplied_alpha)
+     * }
+     */
+    public static FunctionDescriptor heif_image_set_premultiplied_alpha$descriptor() {
+        return heif_image_set_premultiplied_alpha.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_set_premultiplied_alpha(heif_image *image, int is_premultiplied_alpha)
+     * }
+     */
+    public static MethodHandle heif_image_set_premultiplied_alpha$handle() {
+        return heif_image_set_premultiplied_alpha.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_set_premultiplied_alpha(heif_image *image, int is_premultiplied_alpha)
+     * }
+     */
+    public static MemorySegment heif_image_set_premultiplied_alpha$address() {
+        return heif_image_set_premultiplied_alpha.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_set_premultiplied_alpha(heif_image *image, int is_premultiplied_alpha)
+     * }
+     */
+    public static void heif_image_set_premultiplied_alpha(MemorySegment image, int is_premultiplied_alpha) {
+        var mh$ = heif_image_set_premultiplied_alpha.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_set_premultiplied_alpha", image, is_premultiplied_alpha);
+            }
+            mh$.invokeExact(image, is_premultiplied_alpha);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_is_premultiplied_alpha {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_is_premultiplied_alpha");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_is_premultiplied_alpha(heif_image *image)
+     * }
+     */
+    public static FunctionDescriptor heif_image_is_premultiplied_alpha$descriptor() {
+        return heif_image_is_premultiplied_alpha.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_is_premultiplied_alpha(heif_image *image)
+     * }
+     */
+    public static MethodHandle heif_image_is_premultiplied_alpha$handle() {
+        return heif_image_is_premultiplied_alpha.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_is_premultiplied_alpha(heif_image *image)
+     * }
+     */
+    public static MemorySegment heif_image_is_premultiplied_alpha$address() {
+        return heif_image_is_premultiplied_alpha.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_is_premultiplied_alpha(heif_image *image)
+     * }
+     */
+    public static int heif_image_is_premultiplied_alpha(MemorySegment image) {
+        var mh$ = heif_image_is_premultiplied_alpha.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_is_premultiplied_alpha", image);
+            }
+            return (int)mh$.invokeExact(image);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_extend_padding_to_size {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_extend_padding_to_size");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_extend_padding_to_size(heif_image *image, int min_physical_width, int min_physical_height)
+     * }
+     */
+    public static FunctionDescriptor heif_image_extend_padding_to_size$descriptor() {
+        return heif_image_extend_padding_to_size.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_extend_padding_to_size(heif_image *image, int min_physical_width, int min_physical_height)
+     * }
+     */
+    public static MethodHandle heif_image_extend_padding_to_size$handle() {
+        return heif_image_extend_padding_to_size.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_extend_padding_to_size(heif_image *image, int min_physical_width, int min_physical_height)
+     * }
+     */
+    public static MemorySegment heif_image_extend_padding_to_size$address() {
+        return heif_image_extend_padding_to_size.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_extend_padding_to_size(heif_image *image, int min_physical_width, int min_physical_height)
+     * }
+     */
+    public static MemorySegment heif_image_extend_padding_to_size(SegmentAllocator allocator, MemorySegment image, int min_physical_width, int min_physical_height) {
+        var mh$ = heif_image_extend_padding_to_size.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_extend_padding_to_size", allocator, image, min_physical_width, min_physical_height);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, image, min_physical_width, min_physical_height);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    private static final int heif_chroma_downsampling_nearest_neighbor = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma_downsampling_algorithm.heif_chroma_downsampling_nearest_neighbor = 1
+     * }
+     */
+    public static int heif_chroma_downsampling_nearest_neighbor() {
+        return heif_chroma_downsampling_nearest_neighbor;
+    }
+    private static final int heif_chroma_downsampling_average = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma_downsampling_algorithm.heif_chroma_downsampling_average = 2
+     * }
+     */
+    public static int heif_chroma_downsampling_average() {
+        return heif_chroma_downsampling_average;
+    }
+    private static final int heif_chroma_downsampling_sharp_yuv = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma_downsampling_algorithm.heif_chroma_downsampling_sharp_yuv = 3
+     * }
+     */
+    public static int heif_chroma_downsampling_sharp_yuv() {
+        return heif_chroma_downsampling_sharp_yuv;
+    }
+    private static final int heif_chroma_upsampling_nearest_neighbor = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma_upsampling_algorithm.heif_chroma_upsampling_nearest_neighbor = 1
+     * }
+     */
+    public static int heif_chroma_upsampling_nearest_neighbor() {
+        return heif_chroma_upsampling_nearest_neighbor;
+    }
+    private static final int heif_chroma_upsampling_bilinear = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_chroma_upsampling_algorithm.heif_chroma_upsampling_bilinear = 2
+     * }
+     */
+    public static int heif_chroma_upsampling_bilinear() {
+        return heif_chroma_upsampling_bilinear;
+    }
+    private static final int heif_alpha_composition_mode_none = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_alpha_composition_mode.heif_alpha_composition_mode_none = 0
+     * }
+     */
+    public static int heif_alpha_composition_mode_none() {
+        return heif_alpha_composition_mode_none;
+    }
+    private static final int heif_alpha_composition_mode_solid_color = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_alpha_composition_mode.heif_alpha_composition_mode_solid_color = 1
+     * }
+     */
+    public static int heif_alpha_composition_mode_solid_color() {
+        return heif_alpha_composition_mode_solid_color;
+    }
+    private static final int heif_alpha_composition_mode_checkerboard = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_alpha_composition_mode.heif_alpha_composition_mode_checkerboard = 2
+     * }
+     */
+    public static int heif_alpha_composition_mode_checkerboard() {
+        return heif_alpha_composition_mode_checkerboard;
+    }
+
+    private static class heif_color_conversion_options_set_defaults {
         public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_depth_representation_info_free"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_color_conversion_options_set_defaults");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_depth_representation_info_free(const struct heif_depth_representation_info *info)
+     * void heif_color_conversion_options_set_defaults(heif_color_conversion_options *)
      * }
      */
-    public static FunctionDescriptor heif_depth_representation_info_free$descriptor() {
-        return heif_depth_representation_info_free.DESC;
+    public static FunctionDescriptor heif_color_conversion_options_set_defaults$descriptor() {
+        return heif_color_conversion_options_set_defaults.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_depth_representation_info_free(const struct heif_depth_representation_info *info)
+     * void heif_color_conversion_options_set_defaults(heif_color_conversion_options *)
      * }
      */
-    public static MethodHandle heif_depth_representation_info_free$handle() {
-        return heif_depth_representation_info_free.HANDLE;
+    public static MethodHandle heif_color_conversion_options_set_defaults$handle() {
+        return heif_color_conversion_options_set_defaults.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_color_conversion_options_set_defaults(heif_color_conversion_options *)
+     * }
+     */
+    public static MemorySegment heif_color_conversion_options_set_defaults$address() {
+        return heif_color_conversion_options_set_defaults.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_depth_representation_info_free(const struct heif_depth_representation_info *info)
+     * void heif_color_conversion_options_set_defaults(heif_color_conversion_options *)
      * }
      */
-    public static void heif_depth_representation_info_free(MemorySegment info) {
-        var mh$ = heif_depth_representation_info_free.HANDLE;
+    public static void heif_color_conversion_options_set_defaults(MemorySegment x0) {
+        var mh$ = heif_color_conversion_options_set_defaults.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_depth_representation_info_free", info);
+                traceDowncall("heif_color_conversion_options_set_defaults", x0);
             }
-            mh$.invokeExact(info);
+            mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_image_handle_get_depth_image_representation_info {
+    private static class heif_color_conversion_options_ext_alloc {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
+            heif_h.C_POINTER    );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_depth_image_representation_info"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_color_conversion_options_ext_alloc");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_image_handle_get_depth_image_representation_info(const struct heif_image_handle *handle, heif_item_id depth_image_id, const struct heif_depth_representation_info **out)
+     * heif_color_conversion_options_ext *heif_color_conversion_options_ext_alloc()
      * }
      */
-    public static FunctionDescriptor heif_image_handle_get_depth_image_representation_info$descriptor() {
-        return heif_image_handle_get_depth_image_representation_info.DESC;
+    public static FunctionDescriptor heif_color_conversion_options_ext_alloc$descriptor() {
+        return heif_color_conversion_options_ext_alloc.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_image_handle_get_depth_image_representation_info(const struct heif_image_handle *handle, heif_item_id depth_image_id, const struct heif_depth_representation_info **out)
+     * heif_color_conversion_options_ext *heif_color_conversion_options_ext_alloc()
      * }
      */
-    public static MethodHandle heif_image_handle_get_depth_image_representation_info$handle() {
-        return heif_image_handle_get_depth_image_representation_info.HANDLE;
+    public static MethodHandle heif_color_conversion_options_ext_alloc$handle() {
+        return heif_color_conversion_options_ext_alloc.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_color_conversion_options_ext *heif_color_conversion_options_ext_alloc()
+     * }
+     */
+    public static MemorySegment heif_color_conversion_options_ext_alloc$address() {
+        return heif_color_conversion_options_ext_alloc.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_image_handle_get_depth_image_representation_info(const struct heif_image_handle *handle, heif_item_id depth_image_id, const struct heif_depth_representation_info **out)
+     * heif_color_conversion_options_ext *heif_color_conversion_options_ext_alloc()
      * }
      */
-    public static int heif_image_handle_get_depth_image_representation_info(MemorySegment handle, int depth_image_id, MemorySegment out) {
-        var mh$ = heif_image_handle_get_depth_image_representation_info.HANDLE;
+    public static MemorySegment heif_color_conversion_options_ext_alloc() {
+        var mh$ = heif_color_conversion_options_ext_alloc.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_depth_image_representation_info", handle, depth_image_id, out);
+                traceDowncall("heif_color_conversion_options_ext_alloc");
             }
-            return (int)mh$.invokeExact(handle, depth_image_id, out);
+            return (MemorySegment)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_image_handle_get_number_of_thumbnails {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_number_of_thumbnails"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_thumbnails(const struct heif_image_handle *handle)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_number_of_thumbnails$descriptor() {
-        return heif_image_handle_get_number_of_thumbnails.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_thumbnails(const struct heif_image_handle *handle)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_number_of_thumbnails$handle() {
-        return heif_image_handle_get_number_of_thumbnails.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_thumbnails(const struct heif_image_handle *handle)
-     * }
-     */
-    public static int heif_image_handle_get_number_of_thumbnails(MemorySegment handle) {
-        var mh$ = heif_image_handle_get_number_of_thumbnails.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_number_of_thumbnails", handle);
-            }
-            return (int)mh$.invokeExact(handle);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_list_of_thumbnail_IDs {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_list_of_thumbnail_IDs"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_thumbnail_IDs(const struct heif_image_handle *handle, heif_item_id *ids, int count)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_list_of_thumbnail_IDs$descriptor() {
-        return heif_image_handle_get_list_of_thumbnail_IDs.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_thumbnail_IDs(const struct heif_image_handle *handle, heif_item_id *ids, int count)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_list_of_thumbnail_IDs$handle() {
-        return heif_image_handle_get_list_of_thumbnail_IDs.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_thumbnail_IDs(const struct heif_image_handle *handle, heif_item_id *ids, int count)
-     * }
-     */
-    public static int heif_image_handle_get_list_of_thumbnail_IDs(MemorySegment handle, MemorySegment ids, int count) {
-        var mh$ = heif_image_handle_get_list_of_thumbnail_IDs.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_list_of_thumbnail_IDs", handle, ids, count);
-            }
-            return (int)mh$.invokeExact(handle, ids, count);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_thumbnail {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_thumbnail"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_thumbnail(const struct heif_image_handle *main_image_handle, heif_item_id thumbnail_id, struct heif_image_handle **out_thumbnail_handle)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_thumbnail$descriptor() {
-        return heif_image_handle_get_thumbnail.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_thumbnail(const struct heif_image_handle *main_image_handle, heif_item_id thumbnail_id, struct heif_image_handle **out_thumbnail_handle)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_thumbnail$handle() {
-        return heif_image_handle_get_thumbnail.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_thumbnail(const struct heif_image_handle *main_image_handle, heif_item_id thumbnail_id, struct heif_image_handle **out_thumbnail_handle)
-     * }
-     */
-    public static MemorySegment heif_image_handle_get_thumbnail(SegmentAllocator allocator, MemorySegment main_image_handle, int thumbnail_id, MemorySegment out_thumbnail_handle) {
-        var mh$ = heif_image_handle_get_thumbnail.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_thumbnail", allocator, main_image_handle, thumbnail_id, out_thumbnail_handle);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, main_image_handle, thumbnail_id, out_thumbnail_handle);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_number_of_auxiliary_images {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_number_of_auxiliary_images"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_auxiliary_images(const struct heif_image_handle *handle, int aux_filter)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_number_of_auxiliary_images$descriptor() {
-        return heif_image_handle_get_number_of_auxiliary_images.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_auxiliary_images(const struct heif_image_handle *handle, int aux_filter)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_number_of_auxiliary_images$handle() {
-        return heif_image_handle_get_number_of_auxiliary_images.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_auxiliary_images(const struct heif_image_handle *handle, int aux_filter)
-     * }
-     */
-    public static int heif_image_handle_get_number_of_auxiliary_images(MemorySegment handle, int aux_filter) {
-        var mh$ = heif_image_handle_get_number_of_auxiliary_images.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_number_of_auxiliary_images", handle, aux_filter);
-            }
-            return (int)mh$.invokeExact(handle, aux_filter);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_list_of_auxiliary_image_IDs {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_list_of_auxiliary_image_IDs"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_auxiliary_image_IDs(const struct heif_image_handle *handle, int aux_filter, heif_item_id *ids, int count)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_list_of_auxiliary_image_IDs$descriptor() {
-        return heif_image_handle_get_list_of_auxiliary_image_IDs.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_auxiliary_image_IDs(const struct heif_image_handle *handle, int aux_filter, heif_item_id *ids, int count)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_list_of_auxiliary_image_IDs$handle() {
-        return heif_image_handle_get_list_of_auxiliary_image_IDs.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_auxiliary_image_IDs(const struct heif_image_handle *handle, int aux_filter, heif_item_id *ids, int count)
-     * }
-     */
-    public static int heif_image_handle_get_list_of_auxiliary_image_IDs(MemorySegment handle, int aux_filter, MemorySegment ids, int count) {
-        var mh$ = heif_image_handle_get_list_of_auxiliary_image_IDs.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_list_of_auxiliary_image_IDs", handle, aux_filter, ids, count);
-            }
-            return (int)mh$.invokeExact(handle, aux_filter, ids, count);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_auxiliary_type {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_auxiliary_type"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_auxiliary_type(const struct heif_image_handle *handle, const char **out_type)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_auxiliary_type$descriptor() {
-        return heif_image_handle_get_auxiliary_type.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_auxiliary_type(const struct heif_image_handle *handle, const char **out_type)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_auxiliary_type$handle() {
-        return heif_image_handle_get_auxiliary_type.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_auxiliary_type(const struct heif_image_handle *handle, const char **out_type)
-     * }
-     */
-    public static MemorySegment heif_image_handle_get_auxiliary_type(SegmentAllocator allocator, MemorySegment handle, MemorySegment out_type) {
-        var mh$ = heif_image_handle_get_auxiliary_type.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_auxiliary_type", allocator, handle, out_type);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, handle, out_type);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_free_auxiliary_types {
+    private static class heif_color_conversion_options_ext_copy {
         public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
             heif_h.C_POINTER,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_free_auxiliary_types"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_color_conversion_options_ext_copy");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_image_handle_free_auxiliary_types(const struct heif_image_handle *handle, const char **out_type)
+     * void heif_color_conversion_options_ext_copy(heif_color_conversion_options_ext *dst, const heif_color_conversion_options_ext *src)
      * }
      */
-    public static FunctionDescriptor heif_image_handle_free_auxiliary_types$descriptor() {
-        return heif_image_handle_free_auxiliary_types.DESC;
+    public static FunctionDescriptor heif_color_conversion_options_ext_copy$descriptor() {
+        return heif_color_conversion_options_ext_copy.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_image_handle_free_auxiliary_types(const struct heif_image_handle *handle, const char **out_type)
+     * void heif_color_conversion_options_ext_copy(heif_color_conversion_options_ext *dst, const heif_color_conversion_options_ext *src)
      * }
      */
-    public static MethodHandle heif_image_handle_free_auxiliary_types$handle() {
-        return heif_image_handle_free_auxiliary_types.HANDLE;
+    public static MethodHandle heif_color_conversion_options_ext_copy$handle() {
+        return heif_color_conversion_options_ext_copy.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_color_conversion_options_ext_copy(heif_color_conversion_options_ext *dst, const heif_color_conversion_options_ext *src)
+     * }
+     */
+    public static MemorySegment heif_color_conversion_options_ext_copy$address() {
+        return heif_color_conversion_options_ext_copy.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_image_handle_free_auxiliary_types(const struct heif_image_handle *handle, const char **out_type)
+     * void heif_color_conversion_options_ext_copy(heif_color_conversion_options_ext *dst, const heif_color_conversion_options_ext *src)
      * }
      */
-    public static void heif_image_handle_free_auxiliary_types(MemorySegment handle, MemorySegment out_type) {
-        var mh$ = heif_image_handle_free_auxiliary_types.HANDLE;
+    public static void heif_color_conversion_options_ext_copy(MemorySegment dst, MemorySegment src) {
+        var mh$ = heif_color_conversion_options_ext_copy.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_free_auxiliary_types", handle, out_type);
+                traceDowncall("heif_color_conversion_options_ext_copy", dst, src);
             }
-            mh$.invokeExact(handle, out_type);
+            mh$.invokeExact(dst, src);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_image_handle_get_auxiliary_image_handle {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_INT,
+    private static class heif_color_conversion_options_ext_free {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_auxiliary_image_handle"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_color_conversion_options_ext_free");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_auxiliary_image_handle(const struct heif_image_handle *main_image_handle, heif_item_id auxiliary_id, struct heif_image_handle **out_auxiliary_handle)
+     * void heif_color_conversion_options_ext_free(heif_color_conversion_options_ext *)
      * }
      */
-    public static FunctionDescriptor heif_image_handle_get_auxiliary_image_handle$descriptor() {
-        return heif_image_handle_get_auxiliary_image_handle.DESC;
+    public static FunctionDescriptor heif_color_conversion_options_ext_free$descriptor() {
+        return heif_color_conversion_options_ext_free.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_auxiliary_image_handle(const struct heif_image_handle *main_image_handle, heif_item_id auxiliary_id, struct heif_image_handle **out_auxiliary_handle)
+     * void heif_color_conversion_options_ext_free(heif_color_conversion_options_ext *)
      * }
      */
-    public static MethodHandle heif_image_handle_get_auxiliary_image_handle$handle() {
-        return heif_image_handle_get_auxiliary_image_handle.HANDLE;
+    public static MethodHandle heif_color_conversion_options_ext_free$handle() {
+        return heif_color_conversion_options_ext_free.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_color_conversion_options_ext_free(heif_color_conversion_options_ext *)
+     * }
+     */
+    public static MemorySegment heif_color_conversion_options_ext_free$address() {
+        return heif_color_conversion_options_ext_free.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_auxiliary_image_handle(const struct heif_image_handle *main_image_handle, heif_item_id auxiliary_id, struct heif_image_handle **out_auxiliary_handle)
+     * void heif_color_conversion_options_ext_free(heif_color_conversion_options_ext *)
      * }
      */
-    public static MemorySegment heif_image_handle_get_auxiliary_image_handle(SegmentAllocator allocator, MemorySegment main_image_handle, int auxiliary_id, MemorySegment out_auxiliary_handle) {
-        var mh$ = heif_image_handle_get_auxiliary_image_handle.HANDLE;
+    public static void heif_color_conversion_options_ext_free(MemorySegment x0) {
+        var mh$ = heif_color_conversion_options_ext_free.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_auxiliary_image_handle", allocator, main_image_handle, auxiliary_id, out_auxiliary_handle);
+                traceDowncall("heif_color_conversion_options_ext_free", x0);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, main_image_handle, auxiliary_id, out_auxiliary_handle);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_number_of_metadata_blocks {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_number_of_metadata_blocks"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_metadata_blocks(const struct heif_image_handle *handle, const char *type_filter)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_number_of_metadata_blocks$descriptor() {
-        return heif_image_handle_get_number_of_metadata_blocks.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_metadata_blocks(const struct heif_image_handle *handle, const char *type_filter)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_number_of_metadata_blocks$handle() {
-        return heif_image_handle_get_number_of_metadata_blocks.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_number_of_metadata_blocks(const struct heif_image_handle *handle, const char *type_filter)
-     * }
-     */
-    public static int heif_image_handle_get_number_of_metadata_blocks(MemorySegment handle, MemorySegment type_filter) {
-        var mh$ = heif_image_handle_get_number_of_metadata_blocks.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_number_of_metadata_blocks", handle, type_filter);
-            }
-            return (int)mh$.invokeExact(handle, type_filter);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_list_of_metadata_block_IDs {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_list_of_metadata_block_IDs"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_metadata_block_IDs(const struct heif_image_handle *handle, const char *type_filter, heif_item_id *ids, int count)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_list_of_metadata_block_IDs$descriptor() {
-        return heif_image_handle_get_list_of_metadata_block_IDs.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_metadata_block_IDs(const struct heif_image_handle *handle, const char *type_filter, heif_item_id *ids, int count)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_list_of_metadata_block_IDs$handle() {
-        return heif_image_handle_get_list_of_metadata_block_IDs.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_handle_get_list_of_metadata_block_IDs(const struct heif_image_handle *handle, const char *type_filter, heif_item_id *ids, int count)
-     * }
-     */
-    public static int heif_image_handle_get_list_of_metadata_block_IDs(MemorySegment handle, MemorySegment type_filter, MemorySegment ids, int count) {
-        var mh$ = heif_image_handle_get_list_of_metadata_block_IDs.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_list_of_metadata_block_IDs", handle, type_filter, ids, count);
-            }
-            return (int)mh$.invokeExact(handle, type_filter, ids, count);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_metadata_type {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_metadata_type"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * const char *heif_image_handle_get_metadata_type(const struct heif_image_handle *handle, heif_item_id metadata_id)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_metadata_type$descriptor() {
-        return heif_image_handle_get_metadata_type.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * const char *heif_image_handle_get_metadata_type(const struct heif_image_handle *handle, heif_item_id metadata_id)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_metadata_type$handle() {
-        return heif_image_handle_get_metadata_type.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * const char *heif_image_handle_get_metadata_type(const struct heif_image_handle *handle, heif_item_id metadata_id)
-     * }
-     */
-    public static MemorySegment heif_image_handle_get_metadata_type(MemorySegment handle, int metadata_id) {
-        var mh$ = heif_image_handle_get_metadata_type.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_metadata_type", handle, metadata_id);
-            }
-            return (MemorySegment)mh$.invokeExact(handle, metadata_id);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_metadata_content_type {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_metadata_content_type"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * const char *heif_image_handle_get_metadata_content_type(const struct heif_image_handle *handle, heif_item_id metadata_id)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_metadata_content_type$descriptor() {
-        return heif_image_handle_get_metadata_content_type.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * const char *heif_image_handle_get_metadata_content_type(const struct heif_image_handle *handle, heif_item_id metadata_id)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_metadata_content_type$handle() {
-        return heif_image_handle_get_metadata_content_type.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * const char *heif_image_handle_get_metadata_content_type(const struct heif_image_handle *handle, heif_item_id metadata_id)
-     * }
-     */
-    public static MemorySegment heif_image_handle_get_metadata_content_type(MemorySegment handle, int metadata_id) {
-        var mh$ = heif_image_handle_get_metadata_content_type.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_metadata_content_type", handle, metadata_id);
-            }
-            return (MemorySegment)mh$.invokeExact(handle, metadata_id);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_metadata_size {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_LONG_LONG,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_metadata_size"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * size_t heif_image_handle_get_metadata_size(const struct heif_image_handle *handle, heif_item_id metadata_id)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_metadata_size$descriptor() {
-        return heif_image_handle_get_metadata_size.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * size_t heif_image_handle_get_metadata_size(const struct heif_image_handle *handle, heif_item_id metadata_id)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_metadata_size$handle() {
-        return heif_image_handle_get_metadata_size.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * size_t heif_image_handle_get_metadata_size(const struct heif_image_handle *handle, heif_item_id metadata_id)
-     * }
-     */
-    public static long heif_image_handle_get_metadata_size(MemorySegment handle, int metadata_id) {
-        var mh$ = heif_image_handle_get_metadata_size.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_metadata_size", handle, metadata_id);
-            }
-            return (long)mh$.invokeExact(handle, metadata_id);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_handle_get_metadata {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_metadata"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_metadata(const struct heif_image_handle *handle, heif_item_id metadata_id, void *out_data)
-     * }
-     */
-    public static FunctionDescriptor heif_image_handle_get_metadata$descriptor() {
-        return heif_image_handle_get_metadata.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_metadata(const struct heif_image_handle *handle, heif_item_id metadata_id, void *out_data)
-     * }
-     */
-    public static MethodHandle heif_image_handle_get_metadata$handle() {
-        return heif_image_handle_get_metadata.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_metadata(const struct heif_image_handle *handle, heif_item_id metadata_id, void *out_data)
-     * }
-     */
-    public static MemorySegment heif_image_handle_get_metadata(SegmentAllocator allocator, MemorySegment handle, int metadata_id, MemorySegment out_data) {
-        var mh$ = heif_image_handle_get_metadata.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_handle_get_metadata", allocator, handle, metadata_id, out_data);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, handle, metadata_id, out_data);
+            mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -3761,15 +4274,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_color_profile_type"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_color_profile_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * enum heif_color_profile_type heif_image_handle_get_color_profile_type(const struct heif_image_handle *handle)
+     * heif_color_profile_type heif_image_handle_get_color_profile_type(const heif_image_handle *handle)
      * }
      */
     public static FunctionDescriptor heif_image_handle_get_color_profile_type$descriptor() {
@@ -3779,15 +4292,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * enum heif_color_profile_type heif_image_handle_get_color_profile_type(const struct heif_image_handle *handle)
+     * heif_color_profile_type heif_image_handle_get_color_profile_type(const heif_image_handle *handle)
      * }
      */
     public static MethodHandle heif_image_handle_get_color_profile_type$handle() {
         return heif_image_handle_get_color_profile_type.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_color_profile_type heif_image_handle_get_color_profile_type(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_color_profile_type$address() {
+        return heif_image_handle_get_color_profile_type.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * enum heif_color_profile_type heif_image_handle_get_color_profile_type(const struct heif_image_handle *handle)
+     * heif_color_profile_type heif_image_handle_get_color_profile_type(const heif_image_handle *handle)
      * }
      */
     public static int heif_image_handle_get_color_profile_type(MemorySegment handle) {
@@ -3797,6 +4321,8 @@ public class heif_h {
                 traceDowncall("heif_image_handle_get_color_profile_type", handle);
             }
             return (int)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -3804,19 +4330,19 @@ public class heif_h {
 
     private static class heif_image_handle_get_raw_color_profile_size {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_LONG_LONG,
+            heif_h.C_LONG,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_raw_color_profile_size"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_raw_color_profile_size");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * size_t heif_image_handle_get_raw_color_profile_size(const struct heif_image_handle *handle)
+     * size_t heif_image_handle_get_raw_color_profile_size(const heif_image_handle *handle)
      * }
      */
     public static FunctionDescriptor heif_image_handle_get_raw_color_profile_size$descriptor() {
@@ -3826,15 +4352,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * size_t heif_image_handle_get_raw_color_profile_size(const struct heif_image_handle *handle)
+     * size_t heif_image_handle_get_raw_color_profile_size(const heif_image_handle *handle)
      * }
      */
     public static MethodHandle heif_image_handle_get_raw_color_profile_size$handle() {
         return heif_image_handle_get_raw_color_profile_size.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * size_t heif_image_handle_get_raw_color_profile_size(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_raw_color_profile_size$address() {
+        return heif_image_handle_get_raw_color_profile_size.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * size_t heif_image_handle_get_raw_color_profile_size(const struct heif_image_handle *handle)
+     * size_t heif_image_handle_get_raw_color_profile_size(const heif_image_handle *handle)
      * }
      */
     public static long heif_image_handle_get_raw_color_profile_size(MemorySegment handle) {
@@ -3844,6 +4381,8 @@ public class heif_h {
                 traceDowncall("heif_image_handle_get_raw_color_profile_size", handle);
             }
             return (long)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -3856,15 +4395,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_raw_color_profile"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_raw_color_profile");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_raw_color_profile(const struct heif_image_handle *handle, void *out_data)
+     * struct heif_error heif_image_handle_get_raw_color_profile(const heif_image_handle *handle, void *out_data)
      * }
      */
     public static FunctionDescriptor heif_image_handle_get_raw_color_profile$descriptor() {
@@ -3874,15 +4413,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_raw_color_profile(const struct heif_image_handle *handle, void *out_data)
+     * struct heif_error heif_image_handle_get_raw_color_profile(const heif_image_handle *handle, void *out_data)
      * }
      */
     public static MethodHandle heif_image_handle_get_raw_color_profile$handle() {
         return heif_image_handle_get_raw_color_profile.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * struct heif_error heif_image_handle_get_raw_color_profile(const heif_image_handle *handle, void *out_data)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_raw_color_profile$address() {
+        return heif_image_handle_get_raw_color_profile.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_raw_color_profile(const struct heif_image_handle *handle, void *out_data)
+     * struct heif_error heif_image_handle_get_raw_color_profile(const heif_image_handle *handle, void *out_data)
      * }
      */
     public static MemorySegment heif_image_handle_get_raw_color_profile(SegmentAllocator allocator, MemorySegment handle, MemorySegment out_data) {
@@ -3892,6 +4442,8 @@ public class heif_h {
                 traceDowncall("heif_image_handle_get_raw_color_profile", allocator, handle, out_data);
             }
             return (MemorySegment)mh$.invokeExact(allocator, handle, out_data);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -4284,6 +4836,189 @@ public class heif_h {
         return heif_matrix_coefficients_ICtCp;
     }
 
+    private static class heif_nclx_color_profile_set_color_primaries {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_SHORT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_nclx_color_profile_set_color_primaries");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_color_primaries(heif_color_profile_nclx *nclx, uint16_t cp)
+     * }
+     */
+    public static FunctionDescriptor heif_nclx_color_profile_set_color_primaries$descriptor() {
+        return heif_nclx_color_profile_set_color_primaries.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_color_primaries(heif_color_profile_nclx *nclx, uint16_t cp)
+     * }
+     */
+    public static MethodHandle heif_nclx_color_profile_set_color_primaries$handle() {
+        return heif_nclx_color_profile_set_color_primaries.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_color_primaries(heif_color_profile_nclx *nclx, uint16_t cp)
+     * }
+     */
+    public static MemorySegment heif_nclx_color_profile_set_color_primaries$address() {
+        return heif_nclx_color_profile_set_color_primaries.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_color_primaries(heif_color_profile_nclx *nclx, uint16_t cp)
+     * }
+     */
+    public static MemorySegment heif_nclx_color_profile_set_color_primaries(SegmentAllocator allocator, MemorySegment nclx, short cp) {
+        var mh$ = heif_nclx_color_profile_set_color_primaries.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_nclx_color_profile_set_color_primaries", allocator, nclx, cp);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, nclx, cp);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_nclx_color_profile_set_transfer_characteristics {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_SHORT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_nclx_color_profile_set_transfer_characteristics");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_transfer_characteristics(heif_color_profile_nclx *nclx, uint16_t transfer_characteristics)
+     * }
+     */
+    public static FunctionDescriptor heif_nclx_color_profile_set_transfer_characteristics$descriptor() {
+        return heif_nclx_color_profile_set_transfer_characteristics.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_transfer_characteristics(heif_color_profile_nclx *nclx, uint16_t transfer_characteristics)
+     * }
+     */
+    public static MethodHandle heif_nclx_color_profile_set_transfer_characteristics$handle() {
+        return heif_nclx_color_profile_set_transfer_characteristics.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_transfer_characteristics(heif_color_profile_nclx *nclx, uint16_t transfer_characteristics)
+     * }
+     */
+    public static MemorySegment heif_nclx_color_profile_set_transfer_characteristics$address() {
+        return heif_nclx_color_profile_set_transfer_characteristics.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_transfer_characteristics(heif_color_profile_nclx *nclx, uint16_t transfer_characteristics)
+     * }
+     */
+    public static MemorySegment heif_nclx_color_profile_set_transfer_characteristics(SegmentAllocator allocator, MemorySegment nclx, short transfer_characteristics) {
+        var mh$ = heif_nclx_color_profile_set_transfer_characteristics.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_nclx_color_profile_set_transfer_characteristics", allocator, nclx, transfer_characteristics);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, nclx, transfer_characteristics);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_nclx_color_profile_set_matrix_coefficients {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_SHORT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_nclx_color_profile_set_matrix_coefficients");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_matrix_coefficients(heif_color_profile_nclx *nclx, uint16_t matrix_coefficients)
+     * }
+     */
+    public static FunctionDescriptor heif_nclx_color_profile_set_matrix_coefficients$descriptor() {
+        return heif_nclx_color_profile_set_matrix_coefficients.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_matrix_coefficients(heif_color_profile_nclx *nclx, uint16_t matrix_coefficients)
+     * }
+     */
+    public static MethodHandle heif_nclx_color_profile_set_matrix_coefficients$handle() {
+        return heif_nclx_color_profile_set_matrix_coefficients.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_matrix_coefficients(heif_color_profile_nclx *nclx, uint16_t matrix_coefficients)
+     * }
+     */
+    public static MemorySegment heif_nclx_color_profile_set_matrix_coefficients$address() {
+        return heif_nclx_color_profile_set_matrix_coefficients.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_nclx_color_profile_set_matrix_coefficients(heif_color_profile_nclx *nclx, uint16_t matrix_coefficients)
+     * }
+     */
+    public static MemorySegment heif_nclx_color_profile_set_matrix_coefficients(SegmentAllocator allocator, MemorySegment nclx, short matrix_coefficients) {
+        var mh$ = heif_nclx_color_profile_set_matrix_coefficients.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_nclx_color_profile_set_matrix_coefficients", allocator, nclx, matrix_coefficients);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, nclx, matrix_coefficients);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
     private static class heif_image_handle_get_nclx_color_profile {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_error.layout(),
@@ -4291,15 +5026,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_handle_get_nclx_color_profile"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_nclx_color_profile");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_nclx_color_profile(const struct heif_image_handle *handle, struct heif_color_profile_nclx **out_data)
+     * heif_error heif_image_handle_get_nclx_color_profile(const heif_image_handle *handle, heif_color_profile_nclx **out_data)
      * }
      */
     public static FunctionDescriptor heif_image_handle_get_nclx_color_profile$descriptor() {
@@ -4309,15 +5044,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_nclx_color_profile(const struct heif_image_handle *handle, struct heif_color_profile_nclx **out_data)
+     * heif_error heif_image_handle_get_nclx_color_profile(const heif_image_handle *handle, heif_color_profile_nclx **out_data)
      * }
      */
     public static MethodHandle heif_image_handle_get_nclx_color_profile$handle() {
         return heif_image_handle_get_nclx_color_profile.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_nclx_color_profile(const heif_image_handle *handle, heif_color_profile_nclx **out_data)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_nclx_color_profile$address() {
+        return heif_image_handle_get_nclx_color_profile.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_image_handle_get_nclx_color_profile(const struct heif_image_handle *handle, struct heif_color_profile_nclx **out_data)
+     * heif_error heif_image_handle_get_nclx_color_profile(const heif_image_handle *handle, heif_color_profile_nclx **out_data)
      * }
      */
     public static MemorySegment heif_image_handle_get_nclx_color_profile(SegmentAllocator allocator, MemorySegment handle, MemorySegment out_data) {
@@ -4327,71 +5073,68 @@ public class heif_h {
                 traceDowncall("heif_image_handle_get_nclx_color_profile", allocator, handle, out_data);
             }
             return (MemorySegment)mh$.invokeExact(allocator, handle, out_data);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
+    private static class heif_nclx_color_profile_alloc {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_nclx_color_profile_alloc");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
     /**
-     * Variadic invoker class for:
+     * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_color_profile_nclx *heif_nclx_color_profile_alloc()
+     * heif_color_profile_nclx *heif_nclx_color_profile_alloc()
      * }
      */
-    public static class heif_nclx_color_profile_alloc {
-        private static final FunctionDescriptor BASE_DESC = FunctionDescriptor.of(
-                heif_h.C_POINTER        );
-        private static final MemorySegment ADDR = heif_h.findOrThrow("heif_nclx_color_profile_alloc");
+    public static FunctionDescriptor heif_nclx_color_profile_alloc$descriptor() {
+        return heif_nclx_color_profile_alloc.DESC;
+    }
 
-        private final MethodHandle handle;
-        private final FunctionDescriptor descriptor;
-        private final MethodHandle spreader;
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_color_profile_nclx *heif_nclx_color_profile_alloc()
+     * }
+     */
+    public static MethodHandle heif_nclx_color_profile_alloc$handle() {
+        return heif_nclx_color_profile_alloc.HANDLE;
+    }
 
-        private heif_nclx_color_profile_alloc(MethodHandle handle, FunctionDescriptor descriptor, MethodHandle spreader) {
-            this.handle = handle;
-            this.descriptor = descriptor;
-            this.spreader = spreader;
-        }
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_color_profile_nclx *heif_nclx_color_profile_alloc()
+     * }
+     */
+    public static MemorySegment heif_nclx_color_profile_alloc$address() {
+        return heif_nclx_color_profile_alloc.ADDR;
+    }
 
-        /**
-         * Variadic invoker factory for:
-         * {@snippet lang=c :
-         * struct heif_color_profile_nclx *heif_nclx_color_profile_alloc()
-         * }
-         */
-        public static heif_nclx_color_profile_alloc makeInvoker(MemoryLayout... layouts) {
-            FunctionDescriptor desc$ = BASE_DESC.appendArgumentLayouts(layouts);
-            Linker.Option fva$ = Linker.Option.firstVariadicArg(BASE_DESC.argumentLayouts().size());
-            var mh$ = Linker.nativeLinker().downcallHandle(ADDR, desc$, fva$);
-            var spreader$ = mh$.asSpreader(Object[].class, layouts.length);
-            return new heif_nclx_color_profile_alloc(mh$, desc$, spreader$);
-        }
-
-        /**
-         * {@return the specialized method handle}
-         */
-        public MethodHandle handle() {
-            return handle;
-        }
-
-        /**
-         * {@return the specialized descriptor}
-         */
-        public FunctionDescriptor descriptor() {
-            return descriptor;
-        }
-
-        public MemorySegment apply(Object... x0) {
-            try {
-                if (TRACE_DOWNCALLS) {
-                    traceDowncall("heif_nclx_color_profile_alloc", x0);
-                }
-                return (MemorySegment)spreader.invokeExact(x0);
-            } catch(IllegalArgumentException | ClassCastException ex$)  {
-                throw ex$; // rethrow IAE from passing wrong number/type of args
-            } catch (Throwable ex$) {
-               throw new AssertionError("should not reach here", ex$);
+    /**
+     * {@snippet lang=c :
+     * heif_color_profile_nclx *heif_nclx_color_profile_alloc()
+     * }
+     */
+    public static MemorySegment heif_nclx_color_profile_alloc() {
+        var mh$ = heif_nclx_color_profile_alloc.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_nclx_color_profile_alloc");
             }
+            return (MemorySegment)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
         }
     }
 
@@ -4400,15 +5143,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_nclx_color_profile_free"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_nclx_color_profile_free");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_nclx_color_profile_free(struct heif_color_profile_nclx *nclx_profile)
+     * void heif_nclx_color_profile_free(heif_color_profile_nclx *nclx_profile)
      * }
      */
     public static FunctionDescriptor heif_nclx_color_profile_free$descriptor() {
@@ -4418,15 +5161,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_nclx_color_profile_free(struct heif_color_profile_nclx *nclx_profile)
+     * void heif_nclx_color_profile_free(heif_color_profile_nclx *nclx_profile)
      * }
      */
     public static MethodHandle heif_nclx_color_profile_free$handle() {
         return heif_nclx_color_profile_free.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_nclx_color_profile_free(heif_color_profile_nclx *nclx_profile)
+     * }
+     */
+    public static MemorySegment heif_nclx_color_profile_free$address() {
+        return heif_nclx_color_profile_free.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_nclx_color_profile_free(struct heif_color_profile_nclx *nclx_profile)
+     * void heif_nclx_color_profile_free(heif_color_profile_nclx *nclx_profile)
      * }
      */
     public static void heif_nclx_color_profile_free(MemorySegment nclx_profile) {
@@ -4436,6 +5190,8 @@ public class heif_h {
                 traceDowncall("heif_nclx_color_profile_free", nclx_profile);
             }
             mh$.invokeExact(nclx_profile);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -4447,15 +5203,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_color_profile_type"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_color_profile_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * enum heif_color_profile_type heif_image_get_color_profile_type(const struct heif_image *image)
+     * heif_color_profile_type heif_image_get_color_profile_type(const heif_image *image)
      * }
      */
     public static FunctionDescriptor heif_image_get_color_profile_type$descriptor() {
@@ -4465,15 +5221,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * enum heif_color_profile_type heif_image_get_color_profile_type(const struct heif_image *image)
+     * heif_color_profile_type heif_image_get_color_profile_type(const heif_image *image)
      * }
      */
     public static MethodHandle heif_image_get_color_profile_type$handle() {
         return heif_image_get_color_profile_type.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_color_profile_type heif_image_get_color_profile_type(const heif_image *image)
+     * }
+     */
+    public static MemorySegment heif_image_get_color_profile_type$address() {
+        return heif_image_get_color_profile_type.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * enum heif_color_profile_type heif_image_get_color_profile_type(const struct heif_image *image)
+     * heif_color_profile_type heif_image_get_color_profile_type(const heif_image *image)
      * }
      */
     public static int heif_image_get_color_profile_type(MemorySegment image) {
@@ -4483,6 +5250,8 @@ public class heif_h {
                 traceDowncall("heif_image_get_color_profile_type", image);
             }
             return (int)mh$.invokeExact(image);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -4490,19 +5259,19 @@ public class heif_h {
 
     private static class heif_image_get_raw_color_profile_size {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_LONG_LONG,
+            heif_h.C_LONG,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_raw_color_profile_size"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_raw_color_profile_size");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * size_t heif_image_get_raw_color_profile_size(const struct heif_image *image)
+     * size_t heif_image_get_raw_color_profile_size(const heif_image *image)
      * }
      */
     public static FunctionDescriptor heif_image_get_raw_color_profile_size$descriptor() {
@@ -4512,15 +5281,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * size_t heif_image_get_raw_color_profile_size(const struct heif_image *image)
+     * size_t heif_image_get_raw_color_profile_size(const heif_image *image)
      * }
      */
     public static MethodHandle heif_image_get_raw_color_profile_size$handle() {
         return heif_image_get_raw_color_profile_size.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * size_t heif_image_get_raw_color_profile_size(const heif_image *image)
+     * }
+     */
+    public static MemorySegment heif_image_get_raw_color_profile_size$address() {
+        return heif_image_get_raw_color_profile_size.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * size_t heif_image_get_raw_color_profile_size(const struct heif_image *image)
+     * size_t heif_image_get_raw_color_profile_size(const heif_image *image)
      * }
      */
     public static long heif_image_get_raw_color_profile_size(MemorySegment image) {
@@ -4530,6 +5310,8 @@ public class heif_h {
                 traceDowncall("heif_image_get_raw_color_profile_size", image);
             }
             return (long)mh$.invokeExact(image);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -4542,15 +5324,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_raw_color_profile"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_raw_color_profile");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_get_raw_color_profile(const struct heif_image *image, void *out_data)
+     * heif_error heif_image_get_raw_color_profile(const heif_image *image, void *out_data)
      * }
      */
     public static FunctionDescriptor heif_image_get_raw_color_profile$descriptor() {
@@ -4560,15 +5342,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_get_raw_color_profile(const struct heif_image *image, void *out_data)
+     * heif_error heif_image_get_raw_color_profile(const heif_image *image, void *out_data)
      * }
      */
     public static MethodHandle heif_image_get_raw_color_profile$handle() {
         return heif_image_get_raw_color_profile.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_get_raw_color_profile(const heif_image *image, void *out_data)
+     * }
+     */
+    public static MemorySegment heif_image_get_raw_color_profile$address() {
+        return heif_image_get_raw_color_profile.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_image_get_raw_color_profile(const struct heif_image *image, void *out_data)
+     * heif_error heif_image_get_raw_color_profile(const heif_image *image, void *out_data)
      * }
      */
     public static MemorySegment heif_image_get_raw_color_profile(SegmentAllocator allocator, MemorySegment image, MemorySegment out_data) {
@@ -4578,6 +5371,8 @@ public class heif_h {
                 traceDowncall("heif_image_get_raw_color_profile", allocator, image, out_data);
             }
             return (MemorySegment)mh$.invokeExact(allocator, image, out_data);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -4590,15 +5385,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_nclx_color_profile"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_nclx_color_profile");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_get_nclx_color_profile(const struct heif_image *image, struct heif_color_profile_nclx **out_data)
+     * heif_error heif_image_get_nclx_color_profile(const heif_image *image, heif_color_profile_nclx **out_data)
      * }
      */
     public static FunctionDescriptor heif_image_get_nclx_color_profile$descriptor() {
@@ -4608,15 +5403,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_get_nclx_color_profile(const struct heif_image *image, struct heif_color_profile_nclx **out_data)
+     * heif_error heif_image_get_nclx_color_profile(const heif_image *image, heif_color_profile_nclx **out_data)
      * }
      */
     public static MethodHandle heif_image_get_nclx_color_profile$handle() {
         return heif_image_get_nclx_color_profile.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_get_nclx_color_profile(const heif_image *image, heif_color_profile_nclx **out_data)
+     * }
+     */
+    public static MemorySegment heif_image_get_nclx_color_profile$address() {
+        return heif_image_get_nclx_color_profile.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_image_get_nclx_color_profile(const struct heif_image *image, struct heif_color_profile_nclx **out_data)
+     * heif_error heif_image_get_nclx_color_profile(const heif_image *image, heif_color_profile_nclx **out_data)
      * }
      */
     public static MemorySegment heif_image_get_nclx_color_profile(SegmentAllocator allocator, MemorySegment image, MemorySegment out_data) {
@@ -4626,6 +5432,4951 @@ public class heif_h {
                 traceDowncall("heif_image_get_nclx_color_profile", allocator, image, out_data);
             }
             return (MemorySegment)mh$.invokeExact(allocator, image, out_data);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_set_raw_color_profile {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_LONG
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_set_raw_color_profile");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_set_raw_color_profile(heif_image *image, const char *profile_type_fourcc_string, const void *profile_data, const size_t profile_size)
+     * }
+     */
+    public static FunctionDescriptor heif_image_set_raw_color_profile$descriptor() {
+        return heif_image_set_raw_color_profile.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_set_raw_color_profile(heif_image *image, const char *profile_type_fourcc_string, const void *profile_data, const size_t profile_size)
+     * }
+     */
+    public static MethodHandle heif_image_set_raw_color_profile$handle() {
+        return heif_image_set_raw_color_profile.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_set_raw_color_profile(heif_image *image, const char *profile_type_fourcc_string, const void *profile_data, const size_t profile_size)
+     * }
+     */
+    public static MemorySegment heif_image_set_raw_color_profile$address() {
+        return heif_image_set_raw_color_profile.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_set_raw_color_profile(heif_image *image, const char *profile_type_fourcc_string, const void *profile_data, const size_t profile_size)
+     * }
+     */
+    public static MemorySegment heif_image_set_raw_color_profile(SegmentAllocator allocator, MemorySegment image, MemorySegment profile_type_fourcc_string, MemorySegment profile_data, long profile_size) {
+        var mh$ = heif_image_set_raw_color_profile.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_set_raw_color_profile", allocator, image, profile_type_fourcc_string, profile_data, profile_size);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, image, profile_type_fourcc_string, profile_data, profile_size);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_set_nclx_color_profile {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_set_nclx_color_profile");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_set_nclx_color_profile(heif_image *image, const heif_color_profile_nclx *color_profile)
+     * }
+     */
+    public static FunctionDescriptor heif_image_set_nclx_color_profile$descriptor() {
+        return heif_image_set_nclx_color_profile.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_set_nclx_color_profile(heif_image *image, const heif_color_profile_nclx *color_profile)
+     * }
+     */
+    public static MethodHandle heif_image_set_nclx_color_profile$handle() {
+        return heif_image_set_nclx_color_profile.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_set_nclx_color_profile(heif_image *image, const heif_color_profile_nclx *color_profile)
+     * }
+     */
+    public static MemorySegment heif_image_set_nclx_color_profile$address() {
+        return heif_image_set_nclx_color_profile.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_set_nclx_color_profile(heif_image *image, const heif_color_profile_nclx *color_profile)
+     * }
+     */
+    public static MemorySegment heif_image_set_nclx_color_profile(SegmentAllocator allocator, MemorySegment image, MemorySegment color_profile) {
+        var mh$ = heif_image_set_nclx_color_profile.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_set_nclx_color_profile", allocator, image, color_profile);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, image, color_profile);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_has_content_light_level {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_has_content_light_level");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_has_content_light_level(const heif_image *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_has_content_light_level$descriptor() {
+        return heif_image_has_content_light_level.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_has_content_light_level(const heif_image *)
+     * }
+     */
+    public static MethodHandle heif_image_has_content_light_level$handle() {
+        return heif_image_has_content_light_level.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_has_content_light_level(const heif_image *)
+     * }
+     */
+    public static MemorySegment heif_image_has_content_light_level$address() {
+        return heif_image_has_content_light_level.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_has_content_light_level(const heif_image *)
+     * }
+     */
+    public static int heif_image_has_content_light_level(MemorySegment x0) {
+        var mh$ = heif_image_has_content_light_level.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_has_content_light_level", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_has_content_light_level {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_has_content_light_level");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_content_light_level(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_has_content_light_level$descriptor() {
+        return heif_image_handle_has_content_light_level.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_content_light_level(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_has_content_light_level$handle() {
+        return heif_image_handle_has_content_light_level.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_content_light_level(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_has_content_light_level$address() {
+        return heif_image_handle_has_content_light_level.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_has_content_light_level(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_has_content_light_level(MemorySegment x0) {
+        var mh$ = heif_image_handle_has_content_light_level.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_has_content_light_level", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_content_light_level {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_content_light_level");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_get_content_light_level(const heif_image *, heif_content_light_level *out)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_content_light_level$descriptor() {
+        return heif_image_get_content_light_level.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_get_content_light_level(const heif_image *, heif_content_light_level *out)
+     * }
+     */
+    public static MethodHandle heif_image_get_content_light_level$handle() {
+        return heif_image_get_content_light_level.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_get_content_light_level(const heif_image *, heif_content_light_level *out)
+     * }
+     */
+    public static MemorySegment heif_image_get_content_light_level$address() {
+        return heif_image_get_content_light_level.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_get_content_light_level(const heif_image *, heif_content_light_level *out)
+     * }
+     */
+    public static void heif_image_get_content_light_level(MemorySegment x0, MemorySegment out) {
+        var mh$ = heif_image_get_content_light_level.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_content_light_level", x0, out);
+            }
+            mh$.invokeExact(x0, out);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_content_light_level {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_content_light_level");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_content_light_level(const heif_image_handle *, heif_content_light_level *out)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_content_light_level$descriptor() {
+        return heif_image_handle_get_content_light_level.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_content_light_level(const heif_image_handle *, heif_content_light_level *out)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_content_light_level$handle() {
+        return heif_image_handle_get_content_light_level.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_content_light_level(const heif_image_handle *, heif_content_light_level *out)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_content_light_level$address() {
+        return heif_image_handle_get_content_light_level.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_content_light_level(const heif_image_handle *, heif_content_light_level *out)
+     * }
+     */
+    public static int heif_image_handle_get_content_light_level(MemorySegment x0, MemorySegment out) {
+        var mh$ = heif_image_handle_get_content_light_level.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_content_light_level", x0, out);
+            }
+            return (int)mh$.invokeExact(x0, out);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_set_content_light_level {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_set_content_light_level");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_set_content_light_level(const heif_image *, const heif_content_light_level *in)
+     * }
+     */
+    public static FunctionDescriptor heif_image_set_content_light_level$descriptor() {
+        return heif_image_set_content_light_level.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_set_content_light_level(const heif_image *, const heif_content_light_level *in)
+     * }
+     */
+    public static MethodHandle heif_image_set_content_light_level$handle() {
+        return heif_image_set_content_light_level.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_set_content_light_level(const heif_image *, const heif_content_light_level *in)
+     * }
+     */
+    public static MemorySegment heif_image_set_content_light_level$address() {
+        return heif_image_set_content_light_level.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_set_content_light_level(const heif_image *, const heif_content_light_level *in)
+     * }
+     */
+    public static void heif_image_set_content_light_level(MemorySegment x0, MemorySegment in) {
+        var mh$ = heif_image_set_content_light_level.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_set_content_light_level", x0, in);
+            }
+            mh$.invokeExact(x0, in);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_set_content_light_level {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_set_content_light_level");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_content_light_level(const heif_image_handle *, const heif_content_light_level *in)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_set_content_light_level$descriptor() {
+        return heif_image_handle_set_content_light_level.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_content_light_level(const heif_image_handle *, const heif_content_light_level *in)
+     * }
+     */
+    public static MethodHandle heif_image_handle_set_content_light_level$handle() {
+        return heif_image_handle_set_content_light_level.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_content_light_level(const heif_image_handle *, const heif_content_light_level *in)
+     * }
+     */
+    public static MemorySegment heif_image_handle_set_content_light_level$address() {
+        return heif_image_handle_set_content_light_level.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_set_content_light_level(const heif_image_handle *, const heif_content_light_level *in)
+     * }
+     */
+    public static void heif_image_handle_set_content_light_level(MemorySegment x0, MemorySegment in) {
+        var mh$ = heif_image_handle_set_content_light_level.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_set_content_light_level", x0, in);
+            }
+            mh$.invokeExact(x0, in);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_has_mastering_display_colour_volume {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_has_mastering_display_colour_volume");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_has_mastering_display_colour_volume(const heif_image *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_has_mastering_display_colour_volume$descriptor() {
+        return heif_image_has_mastering_display_colour_volume.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_has_mastering_display_colour_volume(const heif_image *)
+     * }
+     */
+    public static MethodHandle heif_image_has_mastering_display_colour_volume$handle() {
+        return heif_image_has_mastering_display_colour_volume.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_has_mastering_display_colour_volume(const heif_image *)
+     * }
+     */
+    public static MemorySegment heif_image_has_mastering_display_colour_volume$address() {
+        return heif_image_has_mastering_display_colour_volume.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_has_mastering_display_colour_volume(const heif_image *)
+     * }
+     */
+    public static int heif_image_has_mastering_display_colour_volume(MemorySegment x0) {
+        var mh$ = heif_image_has_mastering_display_colour_volume.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_has_mastering_display_colour_volume", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_has_mastering_display_colour_volume {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_has_mastering_display_colour_volume");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_mastering_display_colour_volume(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_has_mastering_display_colour_volume$descriptor() {
+        return heif_image_handle_has_mastering_display_colour_volume.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_mastering_display_colour_volume(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_has_mastering_display_colour_volume$handle() {
+        return heif_image_handle_has_mastering_display_colour_volume.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_mastering_display_colour_volume(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_has_mastering_display_colour_volume$address() {
+        return heif_image_handle_has_mastering_display_colour_volume.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_has_mastering_display_colour_volume(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_has_mastering_display_colour_volume(MemorySegment x0) {
+        var mh$ = heif_image_handle_has_mastering_display_colour_volume.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_has_mastering_display_colour_volume", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_mastering_display_colour_volume {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_mastering_display_colour_volume");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_get_mastering_display_colour_volume(const heif_image *, heif_mastering_display_colour_volume *out)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_mastering_display_colour_volume$descriptor() {
+        return heif_image_get_mastering_display_colour_volume.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_get_mastering_display_colour_volume(const heif_image *, heif_mastering_display_colour_volume *out)
+     * }
+     */
+    public static MethodHandle heif_image_get_mastering_display_colour_volume$handle() {
+        return heif_image_get_mastering_display_colour_volume.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_get_mastering_display_colour_volume(const heif_image *, heif_mastering_display_colour_volume *out)
+     * }
+     */
+    public static MemorySegment heif_image_get_mastering_display_colour_volume$address() {
+        return heif_image_get_mastering_display_colour_volume.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_get_mastering_display_colour_volume(const heif_image *, heif_mastering_display_colour_volume *out)
+     * }
+     */
+    public static void heif_image_get_mastering_display_colour_volume(MemorySegment x0, MemorySegment out) {
+        var mh$ = heif_image_get_mastering_display_colour_volume.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_mastering_display_colour_volume", x0, out);
+            }
+            mh$.invokeExact(x0, out);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_mastering_display_colour_volume {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_mastering_display_colour_volume");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_mastering_display_colour_volume(const heif_image_handle *, heif_mastering_display_colour_volume *out)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_mastering_display_colour_volume$descriptor() {
+        return heif_image_handle_get_mastering_display_colour_volume.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_mastering_display_colour_volume(const heif_image_handle *, heif_mastering_display_colour_volume *out)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_mastering_display_colour_volume$handle() {
+        return heif_image_handle_get_mastering_display_colour_volume.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_mastering_display_colour_volume(const heif_image_handle *, heif_mastering_display_colour_volume *out)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_mastering_display_colour_volume$address() {
+        return heif_image_handle_get_mastering_display_colour_volume.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_mastering_display_colour_volume(const heif_image_handle *, heif_mastering_display_colour_volume *out)
+     * }
+     */
+    public static int heif_image_handle_get_mastering_display_colour_volume(MemorySegment x0, MemorySegment out) {
+        var mh$ = heif_image_handle_get_mastering_display_colour_volume.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_mastering_display_colour_volume", x0, out);
+            }
+            return (int)mh$.invokeExact(x0, out);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_set_mastering_display_colour_volume {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_set_mastering_display_colour_volume");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_set_mastering_display_colour_volume(const heif_image *, const heif_mastering_display_colour_volume *in)
+     * }
+     */
+    public static FunctionDescriptor heif_image_set_mastering_display_colour_volume$descriptor() {
+        return heif_image_set_mastering_display_colour_volume.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_set_mastering_display_colour_volume(const heif_image *, const heif_mastering_display_colour_volume *in)
+     * }
+     */
+    public static MethodHandle heif_image_set_mastering_display_colour_volume$handle() {
+        return heif_image_set_mastering_display_colour_volume.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_set_mastering_display_colour_volume(const heif_image *, const heif_mastering_display_colour_volume *in)
+     * }
+     */
+    public static MemorySegment heif_image_set_mastering_display_colour_volume$address() {
+        return heif_image_set_mastering_display_colour_volume.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_set_mastering_display_colour_volume(const heif_image *, const heif_mastering_display_colour_volume *in)
+     * }
+     */
+    public static void heif_image_set_mastering_display_colour_volume(MemorySegment x0, MemorySegment in) {
+        var mh$ = heif_image_set_mastering_display_colour_volume.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_set_mastering_display_colour_volume", x0, in);
+            }
+            mh$.invokeExact(x0, in);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_set_mastering_display_colour_volume {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_set_mastering_display_colour_volume");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_mastering_display_colour_volume(const heif_image_handle *, const heif_mastering_display_colour_volume *in)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_set_mastering_display_colour_volume$descriptor() {
+        return heif_image_handle_set_mastering_display_colour_volume.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_mastering_display_colour_volume(const heif_image_handle *, const heif_mastering_display_colour_volume *in)
+     * }
+     */
+    public static MethodHandle heif_image_handle_set_mastering_display_colour_volume$handle() {
+        return heif_image_handle_set_mastering_display_colour_volume.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_mastering_display_colour_volume(const heif_image_handle *, const heif_mastering_display_colour_volume *in)
+     * }
+     */
+    public static MemorySegment heif_image_handle_set_mastering_display_colour_volume$address() {
+        return heif_image_handle_set_mastering_display_colour_volume.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_set_mastering_display_colour_volume(const heif_image_handle *, const heif_mastering_display_colour_volume *in)
+     * }
+     */
+    public static void heif_image_handle_set_mastering_display_colour_volume(MemorySegment x0, MemorySegment in) {
+        var mh$ = heif_image_handle_set_mastering_display_colour_volume.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_set_mastering_display_colour_volume", x0, in);
+            }
+            mh$.invokeExact(x0, in);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_has_ambient_viewing_environment {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_has_ambient_viewing_environment");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_has_ambient_viewing_environment(const heif_image *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_has_ambient_viewing_environment$descriptor() {
+        return heif_image_has_ambient_viewing_environment.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_has_ambient_viewing_environment(const heif_image *)
+     * }
+     */
+    public static MethodHandle heif_image_has_ambient_viewing_environment$handle() {
+        return heif_image_has_ambient_viewing_environment.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_has_ambient_viewing_environment(const heif_image *)
+     * }
+     */
+    public static MemorySegment heif_image_has_ambient_viewing_environment$address() {
+        return heif_image_has_ambient_viewing_environment.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_has_ambient_viewing_environment(const heif_image *)
+     * }
+     */
+    public static int heif_image_has_ambient_viewing_environment(MemorySegment x0) {
+        var mh$ = heif_image_has_ambient_viewing_environment.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_has_ambient_viewing_environment", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_has_ambient_viewing_environment {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_has_ambient_viewing_environment");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_ambient_viewing_environment(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_has_ambient_viewing_environment$descriptor() {
+        return heif_image_handle_has_ambient_viewing_environment.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_ambient_viewing_environment(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_has_ambient_viewing_environment$handle() {
+        return heif_image_handle_has_ambient_viewing_environment.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_ambient_viewing_environment(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_has_ambient_viewing_environment$address() {
+        return heif_image_handle_has_ambient_viewing_environment.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_has_ambient_viewing_environment(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_has_ambient_viewing_environment(MemorySegment x0) {
+        var mh$ = heif_image_handle_has_ambient_viewing_environment.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_has_ambient_viewing_environment", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_ambient_viewing_environment {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_ambient_viewing_environment");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_get_ambient_viewing_environment(const heif_image *, heif_ambient_viewing_environment *out)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_ambient_viewing_environment$descriptor() {
+        return heif_image_get_ambient_viewing_environment.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_get_ambient_viewing_environment(const heif_image *, heif_ambient_viewing_environment *out)
+     * }
+     */
+    public static MethodHandle heif_image_get_ambient_viewing_environment$handle() {
+        return heif_image_get_ambient_viewing_environment.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_get_ambient_viewing_environment(const heif_image *, heif_ambient_viewing_environment *out)
+     * }
+     */
+    public static MemorySegment heif_image_get_ambient_viewing_environment$address() {
+        return heif_image_get_ambient_viewing_environment.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_get_ambient_viewing_environment(const heif_image *, heif_ambient_viewing_environment *out)
+     * }
+     */
+    public static int heif_image_get_ambient_viewing_environment(MemorySegment x0, MemorySegment out) {
+        var mh$ = heif_image_get_ambient_viewing_environment.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_ambient_viewing_environment", x0, out);
+            }
+            return (int)mh$.invokeExact(x0, out);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_ambient_viewing_environment {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_ambient_viewing_environment");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ambient_viewing_environment(const heif_image_handle *, heif_ambient_viewing_environment *out)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_ambient_viewing_environment$descriptor() {
+        return heif_image_handle_get_ambient_viewing_environment.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ambient_viewing_environment(const heif_image_handle *, heif_ambient_viewing_environment *out)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_ambient_viewing_environment$handle() {
+        return heif_image_handle_get_ambient_viewing_environment.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ambient_viewing_environment(const heif_image_handle *, heif_ambient_viewing_environment *out)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_ambient_viewing_environment$address() {
+        return heif_image_handle_get_ambient_viewing_environment.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ambient_viewing_environment(const heif_image_handle *, heif_ambient_viewing_environment *out)
+     * }
+     */
+    public static int heif_image_handle_get_ambient_viewing_environment(MemorySegment x0, MemorySegment out) {
+        var mh$ = heif_image_handle_get_ambient_viewing_environment.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_ambient_viewing_environment", x0, out);
+            }
+            return (int)mh$.invokeExact(x0, out);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_set_ambient_viewing_environment {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_set_ambient_viewing_environment");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_set_ambient_viewing_environment(const heif_image *, const heif_ambient_viewing_environment *in)
+     * }
+     */
+    public static FunctionDescriptor heif_image_set_ambient_viewing_environment$descriptor() {
+        return heif_image_set_ambient_viewing_environment.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_set_ambient_viewing_environment(const heif_image *, const heif_ambient_viewing_environment *in)
+     * }
+     */
+    public static MethodHandle heif_image_set_ambient_viewing_environment$handle() {
+        return heif_image_set_ambient_viewing_environment.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_set_ambient_viewing_environment(const heif_image *, const heif_ambient_viewing_environment *in)
+     * }
+     */
+    public static MemorySegment heif_image_set_ambient_viewing_environment$address() {
+        return heif_image_set_ambient_viewing_environment.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_set_ambient_viewing_environment(const heif_image *, const heif_ambient_viewing_environment *in)
+     * }
+     */
+    public static void heif_image_set_ambient_viewing_environment(MemorySegment x0, MemorySegment in) {
+        var mh$ = heif_image_set_ambient_viewing_environment.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_set_ambient_viewing_environment", x0, in);
+            }
+            mh$.invokeExact(x0, in);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_set_ambient_viewing_environment {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_set_ambient_viewing_environment");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_ambient_viewing_environment(const heif_image_handle *, const heif_ambient_viewing_environment *in)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_set_ambient_viewing_environment$descriptor() {
+        return heif_image_handle_set_ambient_viewing_environment.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_ambient_viewing_environment(const heif_image_handle *, const heif_ambient_viewing_environment *in)
+     * }
+     */
+    public static MethodHandle heif_image_handle_set_ambient_viewing_environment$handle() {
+        return heif_image_handle_set_ambient_viewing_environment.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_ambient_viewing_environment(const heif_image_handle *, const heif_ambient_viewing_environment *in)
+     * }
+     */
+    public static MemorySegment heif_image_handle_set_ambient_viewing_environment$address() {
+        return heif_image_handle_set_ambient_viewing_environment.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_set_ambient_viewing_environment(const heif_image_handle *, const heif_ambient_viewing_environment *in)
+     * }
+     */
+    public static void heif_image_handle_set_ambient_viewing_environment(MemorySegment x0, MemorySegment in) {
+        var mh$ = heif_image_handle_set_ambient_viewing_environment.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_set_ambient_viewing_environment", x0, in);
+            }
+            mh$.invokeExact(x0, in);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_has_nominal_diffuse_white_luminance {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_has_nominal_diffuse_white_luminance");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_has_nominal_diffuse_white_luminance(const heif_image *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_has_nominal_diffuse_white_luminance$descriptor() {
+        return heif_image_has_nominal_diffuse_white_luminance.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_has_nominal_diffuse_white_luminance(const heif_image *)
+     * }
+     */
+    public static MethodHandle heif_image_has_nominal_diffuse_white_luminance$handle() {
+        return heif_image_has_nominal_diffuse_white_luminance.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_has_nominal_diffuse_white_luminance(const heif_image *)
+     * }
+     */
+    public static MemorySegment heif_image_has_nominal_diffuse_white_luminance$address() {
+        return heif_image_has_nominal_diffuse_white_luminance.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_has_nominal_diffuse_white_luminance(const heif_image *)
+     * }
+     */
+    public static int heif_image_has_nominal_diffuse_white_luminance(MemorySegment x0) {
+        var mh$ = heif_image_has_nominal_diffuse_white_luminance.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_has_nominal_diffuse_white_luminance", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_nominal_diffuse_white_luminance {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_nominal_diffuse_white_luminance");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_nominal_diffuse_white_luminance(const heif_image *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_nominal_diffuse_white_luminance$descriptor() {
+        return heif_image_get_nominal_diffuse_white_luminance.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_nominal_diffuse_white_luminance(const heif_image *)
+     * }
+     */
+    public static MethodHandle heif_image_get_nominal_diffuse_white_luminance$handle() {
+        return heif_image_get_nominal_diffuse_white_luminance.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_nominal_diffuse_white_luminance(const heif_image *)
+     * }
+     */
+    public static MemorySegment heif_image_get_nominal_diffuse_white_luminance$address() {
+        return heif_image_get_nominal_diffuse_white_luminance.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_nominal_diffuse_white_luminance(const heif_image *)
+     * }
+     */
+    public static int heif_image_get_nominal_diffuse_white_luminance(MemorySegment x0) {
+        var mh$ = heif_image_get_nominal_diffuse_white_luminance.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_nominal_diffuse_white_luminance", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_set_nominal_diffuse_white_luminance {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_set_nominal_diffuse_white_luminance");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_set_nominal_diffuse_white_luminance(const heif_image *, uint32_t luminance)
+     * }
+     */
+    public static FunctionDescriptor heif_image_set_nominal_diffuse_white_luminance$descriptor() {
+        return heif_image_set_nominal_diffuse_white_luminance.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_set_nominal_diffuse_white_luminance(const heif_image *, uint32_t luminance)
+     * }
+     */
+    public static MethodHandle heif_image_set_nominal_diffuse_white_luminance$handle() {
+        return heif_image_set_nominal_diffuse_white_luminance.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_set_nominal_diffuse_white_luminance(const heif_image *, uint32_t luminance)
+     * }
+     */
+    public static MemorySegment heif_image_set_nominal_diffuse_white_luminance$address() {
+        return heif_image_set_nominal_diffuse_white_luminance.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_set_nominal_diffuse_white_luminance(const heif_image *, uint32_t luminance)
+     * }
+     */
+    public static void heif_image_set_nominal_diffuse_white_luminance(MemorySegment x0, int luminance) {
+        var mh$ = heif_image_set_nominal_diffuse_white_luminance.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_set_nominal_diffuse_white_luminance", x0, luminance);
+            }
+            mh$.invokeExact(x0, luminance);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_has_nominal_diffuse_white_luminance {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_has_nominal_diffuse_white_luminance");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_nominal_diffuse_white_luminance(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_has_nominal_diffuse_white_luminance$descriptor() {
+        return heif_image_handle_has_nominal_diffuse_white_luminance.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_nominal_diffuse_white_luminance(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_has_nominal_diffuse_white_luminance$handle() {
+        return heif_image_handle_has_nominal_diffuse_white_luminance.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_nominal_diffuse_white_luminance(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_has_nominal_diffuse_white_luminance$address() {
+        return heif_image_handle_has_nominal_diffuse_white_luminance.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_has_nominal_diffuse_white_luminance(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_has_nominal_diffuse_white_luminance(MemorySegment x0) {
+        var mh$ = heif_image_handle_has_nominal_diffuse_white_luminance.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_has_nominal_diffuse_white_luminance", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_nominal_diffuse_white_luminance {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_nominal_diffuse_white_luminance");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_nominal_diffuse_white_luminance(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_nominal_diffuse_white_luminance$descriptor() {
+        return heif_image_handle_get_nominal_diffuse_white_luminance.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_nominal_diffuse_white_luminance(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_nominal_diffuse_white_luminance$handle() {
+        return heif_image_handle_get_nominal_diffuse_white_luminance.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_nominal_diffuse_white_luminance(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_nominal_diffuse_white_luminance$address() {
+        return heif_image_handle_get_nominal_diffuse_white_luminance.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_nominal_diffuse_white_luminance(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_get_nominal_diffuse_white_luminance(MemorySegment x0) {
+        var mh$ = heif_image_handle_get_nominal_diffuse_white_luminance.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_nominal_diffuse_white_luminance", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_set_nominal_diffuse_white_luminance {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_set_nominal_diffuse_white_luminance");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_nominal_diffuse_white_luminance(const heif_image_handle *, uint32_t luminance)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_set_nominal_diffuse_white_luminance$descriptor() {
+        return heif_image_handle_set_nominal_diffuse_white_luminance.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_nominal_diffuse_white_luminance(const heif_image_handle *, uint32_t luminance)
+     * }
+     */
+    public static MethodHandle heif_image_handle_set_nominal_diffuse_white_luminance$handle() {
+        return heif_image_handle_set_nominal_diffuse_white_luminance.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_nominal_diffuse_white_luminance(const heif_image_handle *, uint32_t luminance)
+     * }
+     */
+    public static MemorySegment heif_image_handle_set_nominal_diffuse_white_luminance$address() {
+        return heif_image_handle_set_nominal_diffuse_white_luminance.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_set_nominal_diffuse_white_luminance(const heif_image_handle *, uint32_t luminance)
+     * }
+     */
+    public static void heif_image_handle_set_nominal_diffuse_white_luminance(MemorySegment x0, int luminance) {
+        var mh$ = heif_image_handle_set_nominal_diffuse_white_luminance.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_set_nominal_diffuse_white_luminance", x0, luminance);
+            }
+            mh$.invokeExact(x0, luminance);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_mastering_display_colour_volume_decode {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_mastering_display_colour_volume_decode");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * struct heif_error heif_mastering_display_colour_volume_decode(const heif_mastering_display_colour_volume *in, heif_decoded_mastering_display_colour_volume *out)
+     * }
+     */
+    public static FunctionDescriptor heif_mastering_display_colour_volume_decode$descriptor() {
+        return heif_mastering_display_colour_volume_decode.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * struct heif_error heif_mastering_display_colour_volume_decode(const heif_mastering_display_colour_volume *in, heif_decoded_mastering_display_colour_volume *out)
+     * }
+     */
+    public static MethodHandle heif_mastering_display_colour_volume_decode$handle() {
+        return heif_mastering_display_colour_volume_decode.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * struct heif_error heif_mastering_display_colour_volume_decode(const heif_mastering_display_colour_volume *in, heif_decoded_mastering_display_colour_volume *out)
+     * }
+     */
+    public static MemorySegment heif_mastering_display_colour_volume_decode$address() {
+        return heif_mastering_display_colour_volume_decode.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * struct heif_error heif_mastering_display_colour_volume_decode(const heif_mastering_display_colour_volume *in, heif_decoded_mastering_display_colour_volume *out)
+     * }
+     */
+    public static MemorySegment heif_mastering_display_colour_volume_decode(SegmentAllocator allocator, MemorySegment in, MemorySegment out) {
+        var mh$ = heif_mastering_display_colour_volume_decode.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_mastering_display_colour_volume_decode", allocator, in, out);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, in, out);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    /**
+     * {@snippet lang=c :
+     * typedef uint32_t heif_brand2
+     * }
+     */
+    public static final OfInt heif_brand2 = heif_h.C_INT;
+
+    private static class heif_read_main_brand {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_read_main_brand");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_brand2 heif_read_main_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static FunctionDescriptor heif_read_main_brand$descriptor() {
+        return heif_read_main_brand.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_brand2 heif_read_main_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static MethodHandle heif_read_main_brand$handle() {
+        return heif_read_main_brand.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_brand2 heif_read_main_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static MemorySegment heif_read_main_brand$address() {
+        return heif_read_main_brand.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_brand2 heif_read_main_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static int heif_read_main_brand(MemorySegment data, int len) {
+        var mh$ = heif_read_main_brand.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_read_main_brand", data, len);
+            }
+            return (int)mh$.invokeExact(data, len);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_read_minor_version_brand {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_read_minor_version_brand");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_brand2 heif_read_minor_version_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static FunctionDescriptor heif_read_minor_version_brand$descriptor() {
+        return heif_read_minor_version_brand.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_brand2 heif_read_minor_version_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static MethodHandle heif_read_minor_version_brand$handle() {
+        return heif_read_minor_version_brand.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_brand2 heif_read_minor_version_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static MemorySegment heif_read_minor_version_brand$address() {
+        return heif_read_minor_version_brand.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_brand2 heif_read_minor_version_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static int heif_read_minor_version_brand(MemorySegment data, int len) {
+        var mh$ = heif_read_minor_version_brand.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_read_minor_version_brand", data, len);
+            }
+            return (int)mh$.invokeExact(data, len);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_fourcc_to_brand {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_fourcc_to_brand");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_brand2 heif_fourcc_to_brand(const char *brand_fourcc)
+     * }
+     */
+    public static FunctionDescriptor heif_fourcc_to_brand$descriptor() {
+        return heif_fourcc_to_brand.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_brand2 heif_fourcc_to_brand(const char *brand_fourcc)
+     * }
+     */
+    public static MethodHandle heif_fourcc_to_brand$handle() {
+        return heif_fourcc_to_brand.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_brand2 heif_fourcc_to_brand(const char *brand_fourcc)
+     * }
+     */
+    public static MemorySegment heif_fourcc_to_brand$address() {
+        return heif_fourcc_to_brand.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_brand2 heif_fourcc_to_brand(const char *brand_fourcc)
+     * }
+     */
+    public static int heif_fourcc_to_brand(MemorySegment brand_fourcc) {
+        var mh$ = heif_fourcc_to_brand.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_fourcc_to_brand", brand_fourcc);
+            }
+            return (int)mh$.invokeExact(brand_fourcc);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_brand_to_fourcc {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_brand_to_fourcc");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_brand_to_fourcc(heif_brand2 brand, char *out_fourcc)
+     * }
+     */
+    public static FunctionDescriptor heif_brand_to_fourcc$descriptor() {
+        return heif_brand_to_fourcc.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_brand_to_fourcc(heif_brand2 brand, char *out_fourcc)
+     * }
+     */
+    public static MethodHandle heif_brand_to_fourcc$handle() {
+        return heif_brand_to_fourcc.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_brand_to_fourcc(heif_brand2 brand, char *out_fourcc)
+     * }
+     */
+    public static MemorySegment heif_brand_to_fourcc$address() {
+        return heif_brand_to_fourcc.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_brand_to_fourcc(heif_brand2 brand, char *out_fourcc)
+     * }
+     */
+    public static void heif_brand_to_fourcc(int brand, MemorySegment out_fourcc) {
+        var mh$ = heif_brand_to_fourcc.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_brand_to_fourcc", brand, out_fourcc);
+            }
+            mh$.invokeExact(brand, out_fourcc);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_has_compatible_brand {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_has_compatible_brand");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_has_compatible_brand(const uint8_t *data, int len, const char *brand_fourcc)
+     * }
+     */
+    public static FunctionDescriptor heif_has_compatible_brand$descriptor() {
+        return heif_has_compatible_brand.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_has_compatible_brand(const uint8_t *data, int len, const char *brand_fourcc)
+     * }
+     */
+    public static MethodHandle heif_has_compatible_brand$handle() {
+        return heif_has_compatible_brand.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_has_compatible_brand(const uint8_t *data, int len, const char *brand_fourcc)
+     * }
+     */
+    public static MemorySegment heif_has_compatible_brand$address() {
+        return heif_has_compatible_brand.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_has_compatible_brand(const uint8_t *data, int len, const char *brand_fourcc)
+     * }
+     */
+    public static int heif_has_compatible_brand(MemorySegment data, int len, MemorySegment brand_fourcc) {
+        var mh$ = heif_has_compatible_brand.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_has_compatible_brand", data, len, brand_fourcc);
+            }
+            return (int)mh$.invokeExact(data, len, brand_fourcc);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_list_compatible_brands {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_list_compatible_brands");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * struct heif_error heif_list_compatible_brands(const uint8_t *data, int len, heif_brand2 **out_brands, int *out_size)
+     * }
+     */
+    public static FunctionDescriptor heif_list_compatible_brands$descriptor() {
+        return heif_list_compatible_brands.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * struct heif_error heif_list_compatible_brands(const uint8_t *data, int len, heif_brand2 **out_brands, int *out_size)
+     * }
+     */
+    public static MethodHandle heif_list_compatible_brands$handle() {
+        return heif_list_compatible_brands.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * struct heif_error heif_list_compatible_brands(const uint8_t *data, int len, heif_brand2 **out_brands, int *out_size)
+     * }
+     */
+    public static MemorySegment heif_list_compatible_brands$address() {
+        return heif_list_compatible_brands.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * struct heif_error heif_list_compatible_brands(const uint8_t *data, int len, heif_brand2 **out_brands, int *out_size)
+     * }
+     */
+    public static MemorySegment heif_list_compatible_brands(SegmentAllocator allocator, MemorySegment data, int len, MemorySegment out_brands, MemorySegment out_size) {
+        var mh$ = heif_list_compatible_brands.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_list_compatible_brands", allocator, data, len, out_brands, out_size);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, data, len, out_brands, out_size);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_free_list_of_compatible_brands {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_free_list_of_compatible_brands");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_free_list_of_compatible_brands(heif_brand2 *brands_list)
+     * }
+     */
+    public static FunctionDescriptor heif_free_list_of_compatible_brands$descriptor() {
+        return heif_free_list_of_compatible_brands.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_free_list_of_compatible_brands(heif_brand2 *brands_list)
+     * }
+     */
+    public static MethodHandle heif_free_list_of_compatible_brands$handle() {
+        return heif_free_list_of_compatible_brands.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_free_list_of_compatible_brands(heif_brand2 *brands_list)
+     * }
+     */
+    public static MemorySegment heif_free_list_of_compatible_brands$address() {
+        return heif_free_list_of_compatible_brands.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_free_list_of_compatible_brands(heif_brand2 *brands_list)
+     * }
+     */
+    public static void heif_free_list_of_compatible_brands(MemorySegment brands_list) {
+        var mh$ = heif_free_list_of_compatible_brands.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_free_list_of_compatible_brands", brands_list);
+            }
+            mh$.invokeExact(brands_list);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_get_file_mime_type {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_get_file_mime_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const char *heif_get_file_mime_type(const uint8_t *data, int len)
+     * }
+     */
+    public static FunctionDescriptor heif_get_file_mime_type$descriptor() {
+        return heif_get_file_mime_type.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const char *heif_get_file_mime_type(const uint8_t *data, int len)
+     * }
+     */
+    public static MethodHandle heif_get_file_mime_type$handle() {
+        return heif_get_file_mime_type.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_get_file_mime_type(const uint8_t *data, int len)
+     * }
+     */
+    public static MemorySegment heif_get_file_mime_type$address() {
+        return heif_get_file_mime_type.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const char *heif_get_file_mime_type(const uint8_t *data, int len)
+     * }
+     */
+    public static MemorySegment heif_get_file_mime_type(MemorySegment data, int len) {
+        var mh$ = heif_get_file_mime_type.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_get_file_mime_type", data, len);
+            }
+            return (MemorySegment)mh$.invokeExact(data, len);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    private static final int heif_filetype_no = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_filetype_result.heif_filetype_no = 0
+     * }
+     */
+    public static int heif_filetype_no() {
+        return heif_filetype_no;
+    }
+    private static final int heif_filetype_yes_supported = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_filetype_result.heif_filetype_yes_supported = 1
+     * }
+     */
+    public static int heif_filetype_yes_supported() {
+        return heif_filetype_yes_supported;
+    }
+    private static final int heif_filetype_yes_unsupported = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_filetype_result.heif_filetype_yes_unsupported = 2
+     * }
+     */
+    public static int heif_filetype_yes_unsupported() {
+        return heif_filetype_yes_unsupported;
+    }
+    private static final int heif_filetype_maybe = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_filetype_result.heif_filetype_maybe = 3
+     * }
+     */
+    public static int heif_filetype_maybe() {
+        return heif_filetype_maybe;
+    }
+
+    private static class heif_check_filetype {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_check_filetype");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * enum heif_filetype_result heif_check_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static FunctionDescriptor heif_check_filetype$descriptor() {
+        return heif_check_filetype.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * enum heif_filetype_result heif_check_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static MethodHandle heif_check_filetype$handle() {
+        return heif_check_filetype.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * enum heif_filetype_result heif_check_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static MemorySegment heif_check_filetype$address() {
+        return heif_check_filetype.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * enum heif_filetype_result heif_check_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static int heif_check_filetype(MemorySegment data, int len) {
+        var mh$ = heif_check_filetype.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_check_filetype", data, len);
+            }
+            return (int)mh$.invokeExact(data, len);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_has_compatible_filetype {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_has_compatible_filetype");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_has_compatible_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static FunctionDescriptor heif_has_compatible_filetype$descriptor() {
+        return heif_has_compatible_filetype.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_has_compatible_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static MethodHandle heif_has_compatible_filetype$handle() {
+        return heif_has_compatible_filetype.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_has_compatible_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static MemorySegment heif_has_compatible_filetype$address() {
+        return heif_has_compatible_filetype.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_has_compatible_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static MemorySegment heif_has_compatible_filetype(SegmentAllocator allocator, MemorySegment data, int len) {
+        var mh$ = heif_has_compatible_filetype.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_has_compatible_filetype", allocator, data, len);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, data, len);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_check_jpeg_filetype {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_check_jpeg_filetype");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_check_jpeg_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static FunctionDescriptor heif_check_jpeg_filetype$descriptor() {
+        return heif_check_jpeg_filetype.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_check_jpeg_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static MethodHandle heif_check_jpeg_filetype$handle() {
+        return heif_check_jpeg_filetype.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_check_jpeg_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static MemorySegment heif_check_jpeg_filetype$address() {
+        return heif_check_jpeg_filetype.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_check_jpeg_filetype(const uint8_t *data, int len)
+     * }
+     */
+    public static int heif_check_jpeg_filetype(MemorySegment data, int len) {
+        var mh$ = heif_check_jpeg_filetype.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_check_jpeg_filetype", data, len);
+            }
+            return (int)mh$.invokeExact(data, len);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    private static final int heif_unknown_brand = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_unknown_brand = 0
+     * }
+     */
+    public static int heif_unknown_brand() {
+        return heif_unknown_brand;
+    }
+    private static final int heif_heic = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_heic = 1
+     * }
+     */
+    public static int heif_heic() {
+        return heif_heic;
+    }
+    private static final int heif_heix = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_heix = 2
+     * }
+     */
+    public static int heif_heix() {
+        return heif_heix;
+    }
+    private static final int heif_hevc = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_hevc = 3
+     * }
+     */
+    public static int heif_hevc() {
+        return heif_hevc;
+    }
+    private static final int heif_hevx = (int)4L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_hevx = 4
+     * }
+     */
+    public static int heif_hevx() {
+        return heif_hevx;
+    }
+    private static final int heif_heim = (int)5L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_heim = 5
+     * }
+     */
+    public static int heif_heim() {
+        return heif_heim;
+    }
+    private static final int heif_heis = (int)6L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_heis = 6
+     * }
+     */
+    public static int heif_heis() {
+        return heif_heis;
+    }
+    private static final int heif_hevm = (int)7L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_hevm = 7
+     * }
+     */
+    public static int heif_hevm() {
+        return heif_hevm;
+    }
+    private static final int heif_hevs = (int)8L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_hevs = 8
+     * }
+     */
+    public static int heif_hevs() {
+        return heif_hevs;
+    }
+    private static final int heif_mif1 = (int)9L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_mif1 = 9
+     * }
+     */
+    public static int heif_mif1() {
+        return heif_mif1;
+    }
+    private static final int heif_msf1 = (int)10L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_msf1 = 10
+     * }
+     */
+    public static int heif_msf1() {
+        return heif_msf1;
+    }
+    private static final int heif_avif = (int)11L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_avif = 11
+     * }
+     */
+    public static int heif_avif() {
+        return heif_avif;
+    }
+    private static final int heif_avis = (int)12L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_avis = 12
+     * }
+     */
+    public static int heif_avis() {
+        return heif_avis;
+    }
+    private static final int heif_vvic = (int)13L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_vvic = 13
+     * }
+     */
+    public static int heif_vvic() {
+        return heif_vvic;
+    }
+    private static final int heif_vvis = (int)14L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_vvis = 14
+     * }
+     */
+    public static int heif_vvis() {
+        return heif_vvis;
+    }
+    private static final int heif_evbi = (int)15L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_evbi = 15
+     * }
+     */
+    public static int heif_evbi() {
+        return heif_evbi;
+    }
+    private static final int heif_evbs = (int)16L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_evbs = 16
+     * }
+     */
+    public static int heif_evbs() {
+        return heif_evbs;
+    }
+    private static final int heif_j2ki = (int)17L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_j2ki = 17
+     * }
+     */
+    public static int heif_j2ki() {
+        return heif_j2ki;
+    }
+    private static final int heif_j2is = (int)18L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand.heif_j2is = 18
+     * }
+     */
+    public static int heif_j2is() {
+        return heif_j2is;
+    }
+
+    private static class heif_main_brand {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_main_brand");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * enum heif_brand heif_main_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static FunctionDescriptor heif_main_brand$descriptor() {
+        return heif_main_brand.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * enum heif_brand heif_main_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static MethodHandle heif_main_brand$handle() {
+        return heif_main_brand.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * enum heif_brand heif_main_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static MemorySegment heif_main_brand$address() {
+        return heif_main_brand.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * enum heif_brand heif_main_brand(const uint8_t *data, int len)
+     * }
+     */
+    public static int heif_main_brand(MemorySegment data, int len) {
+        var mh$ = heif_main_brand.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_main_brand", data, len);
+            }
+            return (int)mh$.invokeExact(data, len);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    private static final int heif_metadata_compression_off = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_metadata_compression.heif_metadata_compression_off = 0
+     * }
+     */
+    public static int heif_metadata_compression_off() {
+        return heif_metadata_compression_off;
+    }
+    private static final int heif_metadata_compression_auto = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_metadata_compression.heif_metadata_compression_auto = 1
+     * }
+     */
+    public static int heif_metadata_compression_auto() {
+        return heif_metadata_compression_auto;
+    }
+    private static final int heif_metadata_compression_unknown = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_metadata_compression.heif_metadata_compression_unknown = 2
+     * }
+     */
+    public static int heif_metadata_compression_unknown() {
+        return heif_metadata_compression_unknown;
+    }
+    private static final int heif_metadata_compression_deflate = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_metadata_compression.heif_metadata_compression_deflate = 3
+     * }
+     */
+    public static int heif_metadata_compression_deflate() {
+        return heif_metadata_compression_deflate;
+    }
+    private static final int heif_metadata_compression_zlib = (int)4L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_metadata_compression.heif_metadata_compression_zlib = 4
+     * }
+     */
+    public static int heif_metadata_compression_zlib() {
+        return heif_metadata_compression_zlib;
+    }
+    private static final int heif_metadata_compression_brotli = (int)5L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_metadata_compression.heif_metadata_compression_brotli = 5
+     * }
+     */
+    public static int heif_metadata_compression_brotli() {
+        return heif_metadata_compression_brotli;
+    }
+
+    private static class heif_metadata_compression_method_supported {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_metadata_compression_method_supported");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_metadata_compression_method_supported(enum heif_metadata_compression method)
+     * }
+     */
+    public static FunctionDescriptor heif_metadata_compression_method_supported$descriptor() {
+        return heif_metadata_compression_method_supported.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_metadata_compression_method_supported(enum heif_metadata_compression method)
+     * }
+     */
+    public static MethodHandle heif_metadata_compression_method_supported$handle() {
+        return heif_metadata_compression_method_supported.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_metadata_compression_method_supported(enum heif_metadata_compression method)
+     * }
+     */
+    public static MemorySegment heif_metadata_compression_method_supported$address() {
+        return heif_metadata_compression_method_supported.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_metadata_compression_method_supported(enum heif_metadata_compression method)
+     * }
+     */
+    public static int heif_metadata_compression_method_supported(int method) {
+        var mh$ = heif_metadata_compression_method_supported.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_metadata_compression_method_supported", method);
+            }
+            return (int)mh$.invokeExact(method);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_number_of_metadata_blocks {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_number_of_metadata_blocks");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_metadata_blocks(const heif_image_handle *handle, const char *type_filter)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_number_of_metadata_blocks$descriptor() {
+        return heif_image_handle_get_number_of_metadata_blocks.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_metadata_blocks(const heif_image_handle *handle, const char *type_filter)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_number_of_metadata_blocks$handle() {
+        return heif_image_handle_get_number_of_metadata_blocks.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_metadata_blocks(const heif_image_handle *handle, const char *type_filter)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_number_of_metadata_blocks$address() {
+        return heif_image_handle_get_number_of_metadata_blocks.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_metadata_blocks(const heif_image_handle *handle, const char *type_filter)
+     * }
+     */
+    public static int heif_image_handle_get_number_of_metadata_blocks(MemorySegment handle, MemorySegment type_filter) {
+        var mh$ = heif_image_handle_get_number_of_metadata_blocks.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_number_of_metadata_blocks", handle, type_filter);
+            }
+            return (int)mh$.invokeExact(handle, type_filter);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_list_of_metadata_block_IDs {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_list_of_metadata_block_IDs");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_metadata_block_IDs(const heif_image_handle *handle, const char *type_filter, heif_item_id *ids, int count)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_list_of_metadata_block_IDs$descriptor() {
+        return heif_image_handle_get_list_of_metadata_block_IDs.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_metadata_block_IDs(const heif_image_handle *handle, const char *type_filter, heif_item_id *ids, int count)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_list_of_metadata_block_IDs$handle() {
+        return heif_image_handle_get_list_of_metadata_block_IDs.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_metadata_block_IDs(const heif_image_handle *handle, const char *type_filter, heif_item_id *ids, int count)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_list_of_metadata_block_IDs$address() {
+        return heif_image_handle_get_list_of_metadata_block_IDs.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_metadata_block_IDs(const heif_image_handle *handle, const char *type_filter, heif_item_id *ids, int count)
+     * }
+     */
+    public static int heif_image_handle_get_list_of_metadata_block_IDs(MemorySegment handle, MemorySegment type_filter, MemorySegment ids, int count) {
+        var mh$ = heif_image_handle_get_list_of_metadata_block_IDs.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_list_of_metadata_block_IDs", handle, type_filter, ids, count);
+            }
+            return (int)mh$.invokeExact(handle, type_filter, ids, count);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_metadata_type {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_metadata_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_metadata_type$descriptor() {
+        return heif_image_handle_get_metadata_type.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_metadata_type$handle() {
+        return heif_image_handle_get_metadata_type.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_metadata_type$address() {
+        return heif_image_handle_get_metadata_type.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_metadata_type(MemorySegment handle, int metadata_id) {
+        var mh$ = heif_image_handle_get_metadata_type.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_metadata_type", handle, metadata_id);
+            }
+            return (MemorySegment)mh$.invokeExact(handle, metadata_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_metadata_content_type {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_metadata_content_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_content_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_metadata_content_type$descriptor() {
+        return heif_image_handle_get_metadata_content_type.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_content_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_metadata_content_type$handle() {
+        return heif_image_handle_get_metadata_content_type.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_content_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_metadata_content_type$address() {
+        return heif_image_handle_get_metadata_content_type.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_content_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_metadata_content_type(MemorySegment handle, int metadata_id) {
+        var mh$ = heif_image_handle_get_metadata_content_type.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_metadata_content_type", handle, metadata_id);
+            }
+            return (MemorySegment)mh$.invokeExact(handle, metadata_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_metadata_size {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_LONG,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_metadata_size");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * size_t heif_image_handle_get_metadata_size(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_metadata_size$descriptor() {
+        return heif_image_handle_get_metadata_size.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * size_t heif_image_handle_get_metadata_size(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_metadata_size$handle() {
+        return heif_image_handle_get_metadata_size.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * size_t heif_image_handle_get_metadata_size(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_metadata_size$address() {
+        return heif_image_handle_get_metadata_size.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * size_t heif_image_handle_get_metadata_size(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static long heif_image_handle_get_metadata_size(MemorySegment handle, int metadata_id) {
+        var mh$ = heif_image_handle_get_metadata_size.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_metadata_size", handle, metadata_id);
+            }
+            return (long)mh$.invokeExact(handle, metadata_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_metadata {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_metadata");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_metadata(const heif_image_handle *handle, heif_item_id metadata_id, void *out_data)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_metadata$descriptor() {
+        return heif_image_handle_get_metadata.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_metadata(const heif_image_handle *handle, heif_item_id metadata_id, void *out_data)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_metadata$handle() {
+        return heif_image_handle_get_metadata.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_metadata(const heif_image_handle *handle, heif_item_id metadata_id, void *out_data)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_metadata$address() {
+        return heif_image_handle_get_metadata.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_metadata(const heif_image_handle *handle, heif_item_id metadata_id, void *out_data)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_metadata(SegmentAllocator allocator, MemorySegment handle, int metadata_id, MemorySegment out_data) {
+        var mh$ = heif_image_handle_get_metadata.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_metadata", allocator, handle, metadata_id, out_data);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, handle, metadata_id, out_data);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_metadata_item_uri_type {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_metadata_item_uri_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_item_uri_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_metadata_item_uri_type$descriptor() {
+        return heif_image_handle_get_metadata_item_uri_type.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_item_uri_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_metadata_item_uri_type$handle() {
+        return heif_image_handle_get_metadata_item_uri_type.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_item_uri_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_metadata_item_uri_type$address() {
+        return heif_image_handle_get_metadata_item_uri_type.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_metadata_item_uri_type(const heif_image_handle *handle, heif_item_id metadata_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_metadata_item_uri_type(MemorySegment handle, int metadata_id) {
+        var mh$ = heif_image_handle_get_metadata_item_uri_type.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_metadata_item_uri_type", handle, metadata_id);
+            }
+            return (MemorySegment)mh$.invokeExact(handle, metadata_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_add_exif_metadata {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_add_exif_metadata");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_exif_metadata(heif_context *, const heif_image_handle *image_handle, const void *data, int size)
+     * }
+     */
+    public static FunctionDescriptor heif_context_add_exif_metadata$descriptor() {
+        return heif_context_add_exif_metadata.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_exif_metadata(heif_context *, const heif_image_handle *image_handle, const void *data, int size)
+     * }
+     */
+    public static MethodHandle heif_context_add_exif_metadata$handle() {
+        return heif_context_add_exif_metadata.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_exif_metadata(heif_context *, const heif_image_handle *image_handle, const void *data, int size)
+     * }
+     */
+    public static MemorySegment heif_context_add_exif_metadata$address() {
+        return heif_context_add_exif_metadata.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_add_exif_metadata(heif_context *, const heif_image_handle *image_handle, const void *data, int size)
+     * }
+     */
+    public static MemorySegment heif_context_add_exif_metadata(SegmentAllocator allocator, MemorySegment x0, MemorySegment image_handle, MemorySegment data, int size) {
+        var mh$ = heif_context_add_exif_metadata.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_add_exif_metadata", allocator, x0, image_handle, data, size);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, x0, image_handle, data, size);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_add_XMP_metadata {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_add_XMP_metadata");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_XMP_metadata(heif_context *, const heif_image_handle *image_handle, const void *data, int size)
+     * }
+     */
+    public static FunctionDescriptor heif_context_add_XMP_metadata$descriptor() {
+        return heif_context_add_XMP_metadata.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_XMP_metadata(heif_context *, const heif_image_handle *image_handle, const void *data, int size)
+     * }
+     */
+    public static MethodHandle heif_context_add_XMP_metadata$handle() {
+        return heif_context_add_XMP_metadata.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_XMP_metadata(heif_context *, const heif_image_handle *image_handle, const void *data, int size)
+     * }
+     */
+    public static MemorySegment heif_context_add_XMP_metadata$address() {
+        return heif_context_add_XMP_metadata.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_add_XMP_metadata(heif_context *, const heif_image_handle *image_handle, const void *data, int size)
+     * }
+     */
+    public static MemorySegment heif_context_add_XMP_metadata(SegmentAllocator allocator, MemorySegment x0, MemorySegment image_handle, MemorySegment data, int size) {
+        var mh$ = heif_context_add_XMP_metadata.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_add_XMP_metadata", allocator, x0, image_handle, data, size);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, x0, image_handle, data, size);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_add_XMP_metadata2 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_add_XMP_metadata2");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_XMP_metadata2(heif_context *, const heif_image_handle *image_handle, const void *data, int size, enum heif_metadata_compression compression)
+     * }
+     */
+    public static FunctionDescriptor heif_context_add_XMP_metadata2$descriptor() {
+        return heif_context_add_XMP_metadata2.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_XMP_metadata2(heif_context *, const heif_image_handle *image_handle, const void *data, int size, enum heif_metadata_compression compression)
+     * }
+     */
+    public static MethodHandle heif_context_add_XMP_metadata2$handle() {
+        return heif_context_add_XMP_metadata2.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_XMP_metadata2(heif_context *, const heif_image_handle *image_handle, const void *data, int size, enum heif_metadata_compression compression)
+     * }
+     */
+    public static MemorySegment heif_context_add_XMP_metadata2$address() {
+        return heif_context_add_XMP_metadata2.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_add_XMP_metadata2(heif_context *, const heif_image_handle *image_handle, const void *data, int size, enum heif_metadata_compression compression)
+     * }
+     */
+    public static MemorySegment heif_context_add_XMP_metadata2(SegmentAllocator allocator, MemorySegment x0, MemorySegment image_handle, MemorySegment data, int size, int compression) {
+        var mh$ = heif_context_add_XMP_metadata2.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_add_XMP_metadata2", allocator, x0, image_handle, data, size, compression);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, x0, image_handle, data, size, compression);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_add_generic_metadata {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_add_generic_metadata");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_generic_metadata(heif_context *ctx, const heif_image_handle *image_handle, const void *data, int size, const char *item_type, const char *content_type)
+     * }
+     */
+    public static FunctionDescriptor heif_context_add_generic_metadata$descriptor() {
+        return heif_context_add_generic_metadata.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_generic_metadata(heif_context *ctx, const heif_image_handle *image_handle, const void *data, int size, const char *item_type, const char *content_type)
+     * }
+     */
+    public static MethodHandle heif_context_add_generic_metadata$handle() {
+        return heif_context_add_generic_metadata.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_generic_metadata(heif_context *ctx, const heif_image_handle *image_handle, const void *data, int size, const char *item_type, const char *content_type)
+     * }
+     */
+    public static MemorySegment heif_context_add_generic_metadata$address() {
+        return heif_context_add_generic_metadata.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_add_generic_metadata(heif_context *ctx, const heif_image_handle *image_handle, const void *data, int size, const char *item_type, const char *content_type)
+     * }
+     */
+    public static MemorySegment heif_context_add_generic_metadata(SegmentAllocator allocator, MemorySegment ctx, MemorySegment image_handle, MemorySegment data, int size, MemorySegment item_type, MemorySegment content_type) {
+        var mh$ = heif_context_add_generic_metadata.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_add_generic_metadata", allocator, ctx, image_handle, data, size, item_type, content_type);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, ctx, image_handle, data, size, item_type, content_type);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_add_generic_uri_metadata {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_add_generic_uri_metadata");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_generic_uri_metadata(heif_context *ctx, const heif_image_handle *image_handle, const void *data, int size, const char *item_uri_type, heif_item_id *out_item_id)
+     * }
+     */
+    public static FunctionDescriptor heif_context_add_generic_uri_metadata$descriptor() {
+        return heif_context_add_generic_uri_metadata.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_generic_uri_metadata(heif_context *ctx, const heif_image_handle *image_handle, const void *data, int size, const char *item_uri_type, heif_item_id *out_item_id)
+     * }
+     */
+    public static MethodHandle heif_context_add_generic_uri_metadata$handle() {
+        return heif_context_add_generic_uri_metadata.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_generic_uri_metadata(heif_context *ctx, const heif_image_handle *image_handle, const void *data, int size, const char *item_uri_type, heif_item_id *out_item_id)
+     * }
+     */
+    public static MemorySegment heif_context_add_generic_uri_metadata$address() {
+        return heif_context_add_generic_uri_metadata.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_add_generic_uri_metadata(heif_context *ctx, const heif_image_handle *image_handle, const void *data, int size, const char *item_uri_type, heif_item_id *out_item_id)
+     * }
+     */
+    public static MemorySegment heif_context_add_generic_uri_metadata(SegmentAllocator allocator, MemorySegment ctx, MemorySegment image_handle, MemorySegment data, int size, MemorySegment item_uri_type, MemorySegment out_item_id) {
+        var mh$ = heif_context_add_generic_uri_metadata.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_add_generic_uri_metadata", allocator, ctx, image_handle, data, size, item_uri_type, out_item_id);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, ctx, image_handle, data, size, item_uri_type, out_item_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_has_depth_image {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_has_depth_image");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_depth_image(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_has_depth_image$descriptor() {
+        return heif_image_handle_has_depth_image.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_depth_image(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_has_depth_image$handle() {
+        return heif_image_handle_has_depth_image.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_depth_image(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_has_depth_image$address() {
+        return heif_image_handle_has_depth_image.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_has_depth_image(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_has_depth_image(MemorySegment x0) {
+        var mh$ = heif_image_handle_has_depth_image.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_has_depth_image", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_number_of_depth_images {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_number_of_depth_images");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_depth_images(const heif_image_handle *handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_number_of_depth_images$descriptor() {
+        return heif_image_handle_get_number_of_depth_images.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_depth_images(const heif_image_handle *handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_number_of_depth_images$handle() {
+        return heif_image_handle_get_number_of_depth_images.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_depth_images(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_number_of_depth_images$address() {
+        return heif_image_handle_get_number_of_depth_images.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_depth_images(const heif_image_handle *handle)
+     * }
+     */
+    public static int heif_image_handle_get_number_of_depth_images(MemorySegment handle) {
+        var mh$ = heif_image_handle_get_number_of_depth_images.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_number_of_depth_images", handle);
+            }
+            return (int)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_list_of_depth_image_IDs {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_list_of_depth_image_IDs");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_depth_image_IDs(const heif_image_handle *handle, heif_item_id *ids, int count)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_list_of_depth_image_IDs$descriptor() {
+        return heif_image_handle_get_list_of_depth_image_IDs.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_depth_image_IDs(const heif_image_handle *handle, heif_item_id *ids, int count)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_list_of_depth_image_IDs$handle() {
+        return heif_image_handle_get_list_of_depth_image_IDs.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_depth_image_IDs(const heif_image_handle *handle, heif_item_id *ids, int count)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_list_of_depth_image_IDs$address() {
+        return heif_image_handle_get_list_of_depth_image_IDs.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_depth_image_IDs(const heif_image_handle *handle, heif_item_id *ids, int count)
+     * }
+     */
+    public static int heif_image_handle_get_list_of_depth_image_IDs(MemorySegment handle, MemorySegment ids, int count) {
+        var mh$ = heif_image_handle_get_list_of_depth_image_IDs.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_list_of_depth_image_IDs", handle, ids, count);
+            }
+            return (int)mh$.invokeExact(handle, ids, count);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_depth_image_handle {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_depth_image_handle");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_depth_image_handle(const heif_image_handle *handle, heif_item_id depth_image_id, heif_image_handle **out_depth_handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_depth_image_handle$descriptor() {
+        return heif_image_handle_get_depth_image_handle.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_depth_image_handle(const heif_image_handle *handle, heif_item_id depth_image_id, heif_image_handle **out_depth_handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_depth_image_handle$handle() {
+        return heif_image_handle_get_depth_image_handle.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_depth_image_handle(const heif_image_handle *handle, heif_item_id depth_image_id, heif_image_handle **out_depth_handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_depth_image_handle$address() {
+        return heif_image_handle_get_depth_image_handle.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_depth_image_handle(const heif_image_handle *handle, heif_item_id depth_image_id, heif_image_handle **out_depth_handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_depth_image_handle(SegmentAllocator allocator, MemorySegment handle, int depth_image_id, MemorySegment out_depth_handle) {
+        var mh$ = heif_image_handle_get_depth_image_handle.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_depth_image_handle", allocator, handle, depth_image_id, out_depth_handle);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, handle, depth_image_id, out_depth_handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    private static final int heif_depth_representation_type_uniform_inverse_Z = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_depth_representation_type.heif_depth_representation_type_uniform_inverse_Z = 0
+     * }
+     */
+    public static int heif_depth_representation_type_uniform_inverse_Z() {
+        return heif_depth_representation_type_uniform_inverse_Z;
+    }
+    private static final int heif_depth_representation_type_uniform_disparity = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_depth_representation_type.heif_depth_representation_type_uniform_disparity = 1
+     * }
+     */
+    public static int heif_depth_representation_type_uniform_disparity() {
+        return heif_depth_representation_type_uniform_disparity;
+    }
+    private static final int heif_depth_representation_type_uniform_Z = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_depth_representation_type.heif_depth_representation_type_uniform_Z = 2
+     * }
+     */
+    public static int heif_depth_representation_type_uniform_Z() {
+        return heif_depth_representation_type_uniform_Z;
+    }
+    private static final int heif_depth_representation_type_nonuniform_disparity = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_depth_representation_type.heif_depth_representation_type_nonuniform_disparity = 3
+     * }
+     */
+    public static int heif_depth_representation_type_nonuniform_disparity() {
+        return heif_depth_representation_type_nonuniform_disparity;
+    }
+
+    private static class heif_depth_representation_info_free {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_depth_representation_info_free");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_depth_representation_info_free(const heif_depth_representation_info *info)
+     * }
+     */
+    public static FunctionDescriptor heif_depth_representation_info_free$descriptor() {
+        return heif_depth_representation_info_free.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_depth_representation_info_free(const heif_depth_representation_info *info)
+     * }
+     */
+    public static MethodHandle heif_depth_representation_info_free$handle() {
+        return heif_depth_representation_info_free.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_depth_representation_info_free(const heif_depth_representation_info *info)
+     * }
+     */
+    public static MemorySegment heif_depth_representation_info_free$address() {
+        return heif_depth_representation_info_free.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_depth_representation_info_free(const heif_depth_representation_info *info)
+     * }
+     */
+    public static void heif_depth_representation_info_free(MemorySegment info) {
+        var mh$ = heif_depth_representation_info_free.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_depth_representation_info_free", info);
+            }
+            mh$.invokeExact(info);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_depth_image_representation_info {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_depth_image_representation_info");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_depth_image_representation_info(const heif_image_handle *handle, heif_item_id depth_image_id, const heif_depth_representation_info **out)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_depth_image_representation_info$descriptor() {
+        return heif_image_handle_get_depth_image_representation_info.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_depth_image_representation_info(const heif_image_handle *handle, heif_item_id depth_image_id, const heif_depth_representation_info **out)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_depth_image_representation_info$handle() {
+        return heif_image_handle_get_depth_image_representation_info.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_depth_image_representation_info(const heif_image_handle *handle, heif_item_id depth_image_id, const heif_depth_representation_info **out)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_depth_image_representation_info$address() {
+        return heif_image_handle_get_depth_image_representation_info.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_depth_image_representation_info(const heif_image_handle *handle, heif_item_id depth_image_id, const heif_depth_representation_info **out)
+     * }
+     */
+    public static int heif_image_handle_get_depth_image_representation_info(MemorySegment handle, int depth_image_id, MemorySegment out) {
+        var mh$ = heif_image_handle_get_depth_image_representation_info.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_depth_image_representation_info", handle, depth_image_id, out);
+            }
+            return (int)mh$.invokeExact(handle, depth_image_id, out);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_number_of_thumbnails {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_number_of_thumbnails");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_thumbnails(const heif_image_handle *handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_number_of_thumbnails$descriptor() {
+        return heif_image_handle_get_number_of_thumbnails.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_thumbnails(const heif_image_handle *handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_number_of_thumbnails$handle() {
+        return heif_image_handle_get_number_of_thumbnails.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_thumbnails(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_number_of_thumbnails$address() {
+        return heif_image_handle_get_number_of_thumbnails.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_thumbnails(const heif_image_handle *handle)
+     * }
+     */
+    public static int heif_image_handle_get_number_of_thumbnails(MemorySegment handle) {
+        var mh$ = heif_image_handle_get_number_of_thumbnails.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_number_of_thumbnails", handle);
+            }
+            return (int)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_list_of_thumbnail_IDs {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_list_of_thumbnail_IDs");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_thumbnail_IDs(const heif_image_handle *handle, heif_item_id *ids, int count)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_list_of_thumbnail_IDs$descriptor() {
+        return heif_image_handle_get_list_of_thumbnail_IDs.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_thumbnail_IDs(const heif_image_handle *handle, heif_item_id *ids, int count)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_list_of_thumbnail_IDs$handle() {
+        return heif_image_handle_get_list_of_thumbnail_IDs.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_thumbnail_IDs(const heif_image_handle *handle, heif_item_id *ids, int count)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_list_of_thumbnail_IDs$address() {
+        return heif_image_handle_get_list_of_thumbnail_IDs.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_thumbnail_IDs(const heif_image_handle *handle, heif_item_id *ids, int count)
+     * }
+     */
+    public static int heif_image_handle_get_list_of_thumbnail_IDs(MemorySegment handle, MemorySegment ids, int count) {
+        var mh$ = heif_image_handle_get_list_of_thumbnail_IDs.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_list_of_thumbnail_IDs", handle, ids, count);
+            }
+            return (int)mh$.invokeExact(handle, ids, count);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_thumbnail {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_thumbnail");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_thumbnail(const heif_image_handle *main_image_handle, heif_item_id thumbnail_id, heif_image_handle **out_thumbnail_handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_thumbnail$descriptor() {
+        return heif_image_handle_get_thumbnail.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_thumbnail(const heif_image_handle *main_image_handle, heif_item_id thumbnail_id, heif_image_handle **out_thumbnail_handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_thumbnail$handle() {
+        return heif_image_handle_get_thumbnail.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_thumbnail(const heif_image_handle *main_image_handle, heif_item_id thumbnail_id, heif_image_handle **out_thumbnail_handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_thumbnail$address() {
+        return heif_image_handle_get_thumbnail.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_thumbnail(const heif_image_handle *main_image_handle, heif_item_id thumbnail_id, heif_image_handle **out_thumbnail_handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_thumbnail(SegmentAllocator allocator, MemorySegment main_image_handle, int thumbnail_id, MemorySegment out_thumbnail_handle) {
+        var mh$ = heif_image_handle_get_thumbnail.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_thumbnail", allocator, main_image_handle, thumbnail_id, out_thumbnail_handle);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, main_image_handle, thumbnail_id, out_thumbnail_handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_encode_thumbnail {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_encode_thumbnail");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_encode_thumbnail(heif_context *, const heif_image *image, const heif_image_handle *master_image_handle, heif_encoder *encoder, const heif_encoding_options *options, int bbox_size, heif_image_handle **out_thumb_image_handle)
+     * }
+     */
+    public static FunctionDescriptor heif_context_encode_thumbnail$descriptor() {
+        return heif_context_encode_thumbnail.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_encode_thumbnail(heif_context *, const heif_image *image, const heif_image_handle *master_image_handle, heif_encoder *encoder, const heif_encoding_options *options, int bbox_size, heif_image_handle **out_thumb_image_handle)
+     * }
+     */
+    public static MethodHandle heif_context_encode_thumbnail$handle() {
+        return heif_context_encode_thumbnail.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_encode_thumbnail(heif_context *, const heif_image *image, const heif_image_handle *master_image_handle, heif_encoder *encoder, const heif_encoding_options *options, int bbox_size, heif_image_handle **out_thumb_image_handle)
+     * }
+     */
+    public static MemorySegment heif_context_encode_thumbnail$address() {
+        return heif_context_encode_thumbnail.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_encode_thumbnail(heif_context *, const heif_image *image, const heif_image_handle *master_image_handle, heif_encoder *encoder, const heif_encoding_options *options, int bbox_size, heif_image_handle **out_thumb_image_handle)
+     * }
+     */
+    public static MemorySegment heif_context_encode_thumbnail(SegmentAllocator allocator, MemorySegment x0, MemorySegment image, MemorySegment master_image_handle, MemorySegment encoder, MemorySegment options, int bbox_size, MemorySegment out_thumb_image_handle) {
+        var mh$ = heif_context_encode_thumbnail.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_encode_thumbnail", allocator, x0, image, master_image_handle, encoder, options, bbox_size, out_thumb_image_handle);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, x0, image, master_image_handle, encoder, options, bbox_size, out_thumb_image_handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_assign_thumbnail {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_assign_thumbnail");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_assign_thumbnail(struct heif_context *, const heif_image_handle *master_image, const heif_image_handle *thumbnail_image)
+     * }
+     */
+    public static FunctionDescriptor heif_context_assign_thumbnail$descriptor() {
+        return heif_context_assign_thumbnail.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_assign_thumbnail(struct heif_context *, const heif_image_handle *master_image, const heif_image_handle *thumbnail_image)
+     * }
+     */
+    public static MethodHandle heif_context_assign_thumbnail$handle() {
+        return heif_context_assign_thumbnail.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_assign_thumbnail(struct heif_context *, const heif_image_handle *master_image, const heif_image_handle *thumbnail_image)
+     * }
+     */
+    public static MemorySegment heif_context_assign_thumbnail$address() {
+        return heif_context_assign_thumbnail.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_assign_thumbnail(struct heif_context *, const heif_image_handle *master_image, const heif_image_handle *thumbnail_image)
+     * }
+     */
+    public static MemorySegment heif_context_assign_thumbnail(SegmentAllocator allocator, MemorySegment x0, MemorySegment master_image, MemorySegment thumbnail_image) {
+        var mh$ = heif_context_assign_thumbnail.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_assign_thumbnail", allocator, x0, master_image, thumbnail_image);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, x0, master_image, thumbnail_image);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_number_of_auxiliary_images {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_number_of_auxiliary_images");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_auxiliary_images(const heif_image_handle *handle, int aux_filter)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_number_of_auxiliary_images$descriptor() {
+        return heif_image_handle_get_number_of_auxiliary_images.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_auxiliary_images(const heif_image_handle *handle, int aux_filter)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_number_of_auxiliary_images$handle() {
+        return heif_image_handle_get_number_of_auxiliary_images.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_auxiliary_images(const heif_image_handle *handle, int aux_filter)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_number_of_auxiliary_images$address() {
+        return heif_image_handle_get_number_of_auxiliary_images.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_number_of_auxiliary_images(const heif_image_handle *handle, int aux_filter)
+     * }
+     */
+    public static int heif_image_handle_get_number_of_auxiliary_images(MemorySegment handle, int aux_filter) {
+        var mh$ = heif_image_handle_get_number_of_auxiliary_images.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_number_of_auxiliary_images", handle, aux_filter);
+            }
+            return (int)mh$.invokeExact(handle, aux_filter);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_list_of_auxiliary_image_IDs {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_list_of_auxiliary_image_IDs");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_auxiliary_image_IDs(const heif_image_handle *handle, int aux_filter, heif_item_id *ids, int count)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_list_of_auxiliary_image_IDs$descriptor() {
+        return heif_image_handle_get_list_of_auxiliary_image_IDs.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_auxiliary_image_IDs(const heif_image_handle *handle, int aux_filter, heif_item_id *ids, int count)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_list_of_auxiliary_image_IDs$handle() {
+        return heif_image_handle_get_list_of_auxiliary_image_IDs.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_auxiliary_image_IDs(const heif_image_handle *handle, int aux_filter, heif_item_id *ids, int count)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_list_of_auxiliary_image_IDs$address() {
+        return heif_image_handle_get_list_of_auxiliary_image_IDs.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_list_of_auxiliary_image_IDs(const heif_image_handle *handle, int aux_filter, heif_item_id *ids, int count)
+     * }
+     */
+    public static int heif_image_handle_get_list_of_auxiliary_image_IDs(MemorySegment handle, int aux_filter, MemorySegment ids, int count) {
+        var mh$ = heif_image_handle_get_list_of_auxiliary_image_IDs.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_list_of_auxiliary_image_IDs", handle, aux_filter, ids, count);
+            }
+            return (int)mh$.invokeExact(handle, aux_filter, ids, count);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_auxiliary_type {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_auxiliary_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_auxiliary_type(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_auxiliary_type$descriptor() {
+        return heif_image_handle_get_auxiliary_type.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_auxiliary_type(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_auxiliary_type$handle() {
+        return heif_image_handle_get_auxiliary_type.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_auxiliary_type(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_auxiliary_type$address() {
+        return heif_image_handle_get_auxiliary_type.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_auxiliary_type(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_auxiliary_type(SegmentAllocator allocator, MemorySegment handle, MemorySegment out_type) {
+        var mh$ = heif_image_handle_get_auxiliary_type.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_auxiliary_type", allocator, handle, out_type);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, handle, out_type);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_release_auxiliary_type {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_release_auxiliary_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_release_auxiliary_type(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_release_auxiliary_type$descriptor() {
+        return heif_image_handle_release_auxiliary_type.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_release_auxiliary_type(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static MethodHandle heif_image_handle_release_auxiliary_type$handle() {
+        return heif_image_handle_release_auxiliary_type.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_release_auxiliary_type(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static MemorySegment heif_image_handle_release_auxiliary_type$address() {
+        return heif_image_handle_release_auxiliary_type.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_release_auxiliary_type(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static void heif_image_handle_release_auxiliary_type(MemorySegment handle, MemorySegment out_type) {
+        var mh$ = heif_image_handle_release_auxiliary_type.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_release_auxiliary_type", handle, out_type);
+            }
+            mh$.invokeExact(handle, out_type);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_auxiliary_image_handle {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_auxiliary_image_handle");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_auxiliary_image_handle(const heif_image_handle *main_image_handle, heif_item_id auxiliary_id, heif_image_handle **out_auxiliary_handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_auxiliary_image_handle$descriptor() {
+        return heif_image_handle_get_auxiliary_image_handle.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_auxiliary_image_handle(const heif_image_handle *main_image_handle, heif_item_id auxiliary_id, heif_image_handle **out_auxiliary_handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_auxiliary_image_handle$handle() {
+        return heif_image_handle_get_auxiliary_image_handle.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_auxiliary_image_handle(const heif_image_handle *main_image_handle, heif_item_id auxiliary_id, heif_image_handle **out_auxiliary_handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_auxiliary_image_handle$address() {
+        return heif_image_handle_get_auxiliary_image_handle.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_auxiliary_image_handle(const heif_image_handle *main_image_handle, heif_item_id auxiliary_id, heif_image_handle **out_auxiliary_handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_auxiliary_image_handle(SegmentAllocator allocator, MemorySegment main_image_handle, int auxiliary_id, MemorySegment out_auxiliary_handle) {
+        var mh$ = heif_image_handle_get_auxiliary_image_handle.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_auxiliary_image_handle", allocator, main_image_handle, auxiliary_id, out_auxiliary_handle);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, main_image_handle, auxiliary_id, out_auxiliary_handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_free_auxiliary_types {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_free_auxiliary_types");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_free_auxiliary_types(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_free_auxiliary_types$descriptor() {
+        return heif_image_handle_free_auxiliary_types.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_free_auxiliary_types(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static MethodHandle heif_image_handle_free_auxiliary_types$handle() {
+        return heif_image_handle_free_auxiliary_types.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_free_auxiliary_types(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static MemorySegment heif_image_handle_free_auxiliary_types$address() {
+        return heif_image_handle_free_auxiliary_types.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_free_auxiliary_types(const heif_image_handle *handle, const char **out_type)
+     * }
+     */
+    public static void heif_image_handle_free_auxiliary_types(MemorySegment handle, MemorySegment out_type) {
+        var mh$ = heif_image_handle_free_auxiliary_types.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_free_auxiliary_types", handle, out_type);
+            }
+            mh$.invokeExact(handle, out_type);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    /**
+     * {@snippet lang=c :
+     * typedef uint32_t heif_entity_group_id
+     * }
+     */
+    public static final OfInt heif_entity_group_id = heif_h.C_INT;
+
+    private static class heif_context_get_entity_groups {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_get_entity_groups");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_entity_group *heif_context_get_entity_groups(const heif_context *, uint32_t type_filter, heif_item_id item_filter, int *out_num_groups)
+     * }
+     */
+    public static FunctionDescriptor heif_context_get_entity_groups$descriptor() {
+        return heif_context_get_entity_groups.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_entity_group *heif_context_get_entity_groups(const heif_context *, uint32_t type_filter, heif_item_id item_filter, int *out_num_groups)
+     * }
+     */
+    public static MethodHandle heif_context_get_entity_groups$handle() {
+        return heif_context_get_entity_groups.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_entity_group *heif_context_get_entity_groups(const heif_context *, uint32_t type_filter, heif_item_id item_filter, int *out_num_groups)
+     * }
+     */
+    public static MemorySegment heif_context_get_entity_groups$address() {
+        return heif_context_get_entity_groups.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_entity_group *heif_context_get_entity_groups(const heif_context *, uint32_t type_filter, heif_item_id item_filter, int *out_num_groups)
+     * }
+     */
+    public static MemorySegment heif_context_get_entity_groups(MemorySegment x0, int type_filter, int item_filter, MemorySegment out_num_groups) {
+        var mh$ = heif_context_get_entity_groups.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_get_entity_groups", x0, type_filter, item_filter, out_num_groups);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, type_filter, item_filter, out_num_groups);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_entity_groups_release {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_entity_groups_release");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_entity_groups_release(heif_entity_group *, int num_groups)
+     * }
+     */
+    public static FunctionDescriptor heif_entity_groups_release$descriptor() {
+        return heif_entity_groups_release.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_entity_groups_release(heif_entity_group *, int num_groups)
+     * }
+     */
+    public static MethodHandle heif_entity_groups_release$handle() {
+        return heif_entity_groups_release.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_entity_groups_release(heif_entity_group *, int num_groups)
+     * }
+     */
+    public static MemorySegment heif_entity_groups_release$address() {
+        return heif_entity_groups_release.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_entity_groups_release(heif_entity_group *, int num_groups)
+     * }
+     */
+    public static void heif_entity_groups_release(MemorySegment x0, int num_groups) {
+        var mh$ = heif_entity_groups_release.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_entity_groups_release", x0, num_groups);
+            }
+            mh$.invokeExact(x0, num_groups);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_get_global_security_limits {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_get_global_security_limits");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const heif_security_limits *heif_get_global_security_limits()
+     * }
+     */
+    public static FunctionDescriptor heif_get_global_security_limits$descriptor() {
+        return heif_get_global_security_limits.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const heif_security_limits *heif_get_global_security_limits()
+     * }
+     */
+    public static MethodHandle heif_get_global_security_limits$handle() {
+        return heif_get_global_security_limits.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const heif_security_limits *heif_get_global_security_limits()
+     * }
+     */
+    public static MemorySegment heif_get_global_security_limits$address() {
+        return heif_get_global_security_limits.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const heif_security_limits *heif_get_global_security_limits()
+     * }
+     */
+    public static MemorySegment heif_get_global_security_limits() {
+        var mh$ = heif_get_global_security_limits.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_get_global_security_limits");
+            }
+            return (MemorySegment)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_get_disabled_security_limits {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_get_disabled_security_limits");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const heif_security_limits *heif_get_disabled_security_limits()
+     * }
+     */
+    public static FunctionDescriptor heif_get_disabled_security_limits$descriptor() {
+        return heif_get_disabled_security_limits.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const heif_security_limits *heif_get_disabled_security_limits()
+     * }
+     */
+    public static MethodHandle heif_get_disabled_security_limits$handle() {
+        return heif_get_disabled_security_limits.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const heif_security_limits *heif_get_disabled_security_limits()
+     * }
+     */
+    public static MemorySegment heif_get_disabled_security_limits$address() {
+        return heif_get_disabled_security_limits.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const heif_security_limits *heif_get_disabled_security_limits()
+     * }
+     */
+    public static MemorySegment heif_get_disabled_security_limits() {
+        var mh$ = heif_get_disabled_security_limits.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_get_disabled_security_limits");
+            }
+            return (MemorySegment)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_get_security_limits {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_get_security_limits");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_security_limits *heif_context_get_security_limits(const heif_context *)
+     * }
+     */
+    public static FunctionDescriptor heif_context_get_security_limits$descriptor() {
+        return heif_context_get_security_limits.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_security_limits *heif_context_get_security_limits(const heif_context *)
+     * }
+     */
+    public static MethodHandle heif_context_get_security_limits$handle() {
+        return heif_context_get_security_limits.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_security_limits *heif_context_get_security_limits(const heif_context *)
+     * }
+     */
+    public static MemorySegment heif_context_get_security_limits$address() {
+        return heif_context_get_security_limits.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_security_limits *heif_context_get_security_limits(const heif_context *)
+     * }
+     */
+    public static MemorySegment heif_context_get_security_limits(MemorySegment x0) {
+        var mh$ = heif_context_get_security_limits.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_get_security_limits", x0);
+            }
+            return (MemorySegment)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_set_security_limits {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_set_security_limits");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_set_security_limits(heif_context *, const heif_security_limits *)
+     * }
+     */
+    public static FunctionDescriptor heif_context_set_security_limits$descriptor() {
+        return heif_context_set_security_limits.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_set_security_limits(heif_context *, const heif_security_limits *)
+     * }
+     */
+    public static MethodHandle heif_context_set_security_limits$handle() {
+        return heif_context_set_security_limits.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_set_security_limits(heif_context *, const heif_security_limits *)
+     * }
+     */
+    public static MemorySegment heif_context_set_security_limits$address() {
+        return heif_context_set_security_limits.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_set_security_limits(heif_context *, const heif_security_limits *)
+     * }
+     */
+    public static MemorySegment heif_context_set_security_limits(SegmentAllocator allocator, MemorySegment x0, MemorySegment x1) {
+        var mh$ = heif_context_set_security_limits.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_set_security_limits", allocator, x0, x1);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, x0, x1);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_set_maximum_image_size_limit {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_set_maximum_image_size_limit");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_context_set_maximum_image_size_limit(heif_context *ctx, int maximum_width)
+     * }
+     */
+    public static FunctionDescriptor heif_context_set_maximum_image_size_limit$descriptor() {
+        return heif_context_set_maximum_image_size_limit.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_context_set_maximum_image_size_limit(heif_context *ctx, int maximum_width)
+     * }
+     */
+    public static MethodHandle heif_context_set_maximum_image_size_limit$handle() {
+        return heif_context_set_maximum_image_size_limit.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_context_set_maximum_image_size_limit(heif_context *ctx, int maximum_width)
+     * }
+     */
+    public static MemorySegment heif_context_set_maximum_image_size_limit$address() {
+        return heif_context_set_maximum_image_size_limit.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_context_set_maximum_image_size_limit(heif_context *ctx, int maximum_width)
+     * }
+     */
+    public static void heif_context_set_maximum_image_size_limit(MemorySegment ctx, int maximum_width) {
+        var mh$ = heif_context_set_maximum_image_size_limit.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_set_maximum_image_size_limit", ctx, maximum_width);
+            }
+            mh$.invokeExact(ctx, maximum_width);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -4675,1209 +10426,947 @@ public class heif_h {
     public static int heif_compression_AV1() {
         return heif_compression_AV1;
     }
-    private static final int heif_chroma_undefined = (int)99L;
+    private static final int heif_compression_VVC = (int)5L;
     /**
      * {@snippet lang=c :
-     * enum heif_chroma.heif_chroma_undefined = 99
+     * enum heif_compression_format.heif_compression_VVC = 5
      * }
      */
-    public static int heif_chroma_undefined() {
-        return heif_chroma_undefined;
+    public static int heif_compression_VVC() {
+        return heif_compression_VVC;
     }
-    private static final int heif_chroma_monochrome = (int)0L;
+    private static final int heif_compression_EVC = (int)6L;
     /**
      * {@snippet lang=c :
-     * enum heif_chroma.heif_chroma_monochrome = 0
+     * enum heif_compression_format.heif_compression_EVC = 6
      * }
      */
-    public static int heif_chroma_monochrome() {
-        return heif_chroma_monochrome;
+    public static int heif_compression_EVC() {
+        return heif_compression_EVC;
     }
-    private static final int heif_chroma_420 = (int)1L;
+    private static final int heif_compression_JPEG2000 = (int)7L;
     /**
      * {@snippet lang=c :
-     * enum heif_chroma.heif_chroma_420 = 1
+     * enum heif_compression_format.heif_compression_JPEG2000 = 7
      * }
      */
-    public static int heif_chroma_420() {
-        return heif_chroma_420;
+    public static int heif_compression_JPEG2000() {
+        return heif_compression_JPEG2000;
     }
-    private static final int heif_chroma_422 = (int)2L;
+    private static final int heif_compression_uncompressed = (int)8L;
     /**
      * {@snippet lang=c :
-     * enum heif_chroma.heif_chroma_422 = 2
+     * enum heif_compression_format.heif_compression_uncompressed = 8
      * }
      */
-    public static int heif_chroma_422() {
-        return heif_chroma_422;
+    public static int heif_compression_uncompressed() {
+        return heif_compression_uncompressed;
     }
-    private static final int heif_chroma_444 = (int)3L;
+    private static final int heif_compression_mask = (int)9L;
     /**
      * {@snippet lang=c :
-     * enum heif_chroma.heif_chroma_444 = 3
+     * enum heif_compression_format.heif_compression_mask = 9
      * }
      */
-    public static int heif_chroma_444() {
-        return heif_chroma_444;
+    public static int heif_compression_mask() {
+        return heif_compression_mask;
     }
-    private static final int heif_chroma_interleaved_RGB = (int)10L;
+    private static final int heif_compression_HTJ2K = (int)10L;
     /**
      * {@snippet lang=c :
-     * enum heif_chroma.heif_chroma_interleaved_RGB = 10
+     * enum heif_compression_format.heif_compression_HTJ2K = 10
      * }
      */
-    public static int heif_chroma_interleaved_RGB() {
-        return heif_chroma_interleaved_RGB;
+    public static int heif_compression_HTJ2K() {
+        return heif_compression_HTJ2K;
     }
-    private static final int heif_chroma_interleaved_RGBA = (int)11L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_chroma.heif_chroma_interleaved_RGBA = 11
-     * }
-     */
-    public static int heif_chroma_interleaved_RGBA() {
-        return heif_chroma_interleaved_RGBA;
-    }
-    private static final int heif_chroma_interleaved_RRGGBB_BE = (int)12L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_chroma.heif_chroma_interleaved_RRGGBB_BE = 12
-     * }
-     */
-    public static int heif_chroma_interleaved_RRGGBB_BE() {
-        return heif_chroma_interleaved_RRGGBB_BE;
-    }
-    private static final int heif_chroma_interleaved_RRGGBBAA_BE = (int)13L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_chroma.heif_chroma_interleaved_RRGGBBAA_BE = 13
-     * }
-     */
-    public static int heif_chroma_interleaved_RRGGBBAA_BE() {
-        return heif_chroma_interleaved_RRGGBBAA_BE;
-    }
-    private static final int heif_chroma_interleaved_RRGGBB_LE = (int)14L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_chroma.heif_chroma_interleaved_RRGGBB_LE = 14
-     * }
-     */
-    public static int heif_chroma_interleaved_RRGGBB_LE() {
-        return heif_chroma_interleaved_RRGGBB_LE;
-    }
-    private static final int heif_chroma_interleaved_RRGGBBAA_LE = (int)15L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_chroma.heif_chroma_interleaved_RRGGBBAA_LE = 15
-     * }
-     */
-    public static int heif_chroma_interleaved_RRGGBBAA_LE() {
-        return heif_chroma_interleaved_RRGGBBAA_LE;
-    }
-    private static final int heif_colorspace_undefined = (int)99L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_colorspace.heif_colorspace_undefined = 99
-     * }
-     */
-    public static int heif_colorspace_undefined() {
-        return heif_colorspace_undefined;
-    }
-    private static final int heif_colorspace_YCbCr = (int)0L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_colorspace.heif_colorspace_YCbCr = 0
-     * }
-     */
-    public static int heif_colorspace_YCbCr() {
-        return heif_colorspace_YCbCr;
-    }
-    private static final int heif_colorspace_RGB = (int)1L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_colorspace.heif_colorspace_RGB = 1
-     * }
-     */
-    public static int heif_colorspace_RGB() {
-        return heif_colorspace_RGB;
-    }
-    private static final int heif_colorspace_monochrome = (int)2L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_colorspace.heif_colorspace_monochrome = 2
-     * }
-     */
-    public static int heif_colorspace_monochrome() {
-        return heif_colorspace_monochrome;
-    }
-    private static final int heif_channel_Y = (int)0L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_channel.heif_channel_Y = 0
-     * }
-     */
-    public static int heif_channel_Y() {
-        return heif_channel_Y;
-    }
-    private static final int heif_channel_Cb = (int)1L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_channel.heif_channel_Cb = 1
-     * }
-     */
-    public static int heif_channel_Cb() {
-        return heif_channel_Cb;
-    }
-    private static final int heif_channel_Cr = (int)2L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_channel.heif_channel_Cr = 2
-     * }
-     */
-    public static int heif_channel_Cr() {
-        return heif_channel_Cr;
-    }
-    private static final int heif_channel_R = (int)3L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_channel.heif_channel_R = 3
-     * }
-     */
-    public static int heif_channel_R() {
-        return heif_channel_R;
-    }
-    private static final int heif_channel_G = (int)4L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_channel.heif_channel_G = 4
-     * }
-     */
-    public static int heif_channel_G() {
-        return heif_channel_G;
-    }
-    private static final int heif_channel_B = (int)5L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_channel.heif_channel_B = 5
-     * }
-     */
-    public static int heif_channel_B() {
-        return heif_channel_B;
-    }
-    private static final int heif_channel_Alpha = (int)6L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_channel.heif_channel_Alpha = 6
-     * }
-     */
-    public static int heif_channel_Alpha() {
-        return heif_channel_Alpha;
-    }
-    private static final int heif_channel_interleaved = (int)10L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_channel.heif_channel_interleaved = 10
-     * }
-     */
-    public static int heif_channel_interleaved() {
-        return heif_channel_interleaved;
-    }
-    private static final int heif_progress_step_total = (int)0L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_progress_step.heif_progress_step_total = 0
-     * }
-     */
-    public static int heif_progress_step_total() {
-        return heif_progress_step_total;
-    }
-    private static final int heif_progress_step_load_tile = (int)1L;
-    /**
-     * {@snippet lang=c :
-     * enum heif_progress_step.heif_progress_step_load_tile = 1
-     * }
-     */
-    public static int heif_progress_step_load_tile() {
-        return heif_progress_step_load_tile;
+
+    private static class heif_context_alloc {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_alloc");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
-     * Variadic invoker class for:
+     * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_decoding_options *heif_decoding_options_alloc()
+     * heif_context *heif_context_alloc()
      * }
      */
-    public static class heif_decoding_options_alloc {
-        private static final FunctionDescriptor BASE_DESC = FunctionDescriptor.of(
-                heif_h.C_POINTER        );
-        private static final MemorySegment ADDR = heif_h.findOrThrow("heif_decoding_options_alloc");
+    public static FunctionDescriptor heif_context_alloc$descriptor() {
+        return heif_context_alloc.DESC;
+    }
 
-        private final MethodHandle handle;
-        private final FunctionDescriptor descriptor;
-        private final MethodHandle spreader;
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_context *heif_context_alloc()
+     * }
+     */
+    public static MethodHandle heif_context_alloc$handle() {
+        return heif_context_alloc.HANDLE;
+    }
 
-        private heif_decoding_options_alloc(MethodHandle handle, FunctionDescriptor descriptor, MethodHandle spreader) {
-            this.handle = handle;
-            this.descriptor = descriptor;
-            this.spreader = spreader;
-        }
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_context *heif_context_alloc()
+     * }
+     */
+    public static MemorySegment heif_context_alloc$address() {
+        return heif_context_alloc.ADDR;
+    }
 
-        /**
-         * Variadic invoker factory for:
-         * {@snippet lang=c :
-         * struct heif_decoding_options *heif_decoding_options_alloc()
-         * }
-         */
-        public static heif_decoding_options_alloc makeInvoker(MemoryLayout... layouts) {
-            FunctionDescriptor desc$ = BASE_DESC.appendArgumentLayouts(layouts);
-            Linker.Option fva$ = Linker.Option.firstVariadicArg(BASE_DESC.argumentLayouts().size());
-            var mh$ = Linker.nativeLinker().downcallHandle(ADDR, desc$, fva$);
-            var spreader$ = mh$.asSpreader(Object[].class, layouts.length);
-            return new heif_decoding_options_alloc(mh$, desc$, spreader$);
-        }
-
-        /**
-         * {@return the specialized method handle}
-         */
-        public MethodHandle handle() {
-            return handle;
-        }
-
-        /**
-         * {@return the specialized descriptor}
-         */
-        public FunctionDescriptor descriptor() {
-            return descriptor;
-        }
-
-        public MemorySegment apply(Object... x0) {
-            try {
-                if (TRACE_DOWNCALLS) {
-                    traceDowncall("heif_decoding_options_alloc", x0);
-                }
-                return (MemorySegment)spreader.invokeExact(x0);
-            } catch(IllegalArgumentException | ClassCastException ex$)  {
-                throw ex$; // rethrow IAE from passing wrong number/type of args
-            } catch (Throwable ex$) {
-               throw new AssertionError("should not reach here", ex$);
+    /**
+     * {@snippet lang=c :
+     * heif_context *heif_context_alloc()
+     * }
+     */
+    public static MemorySegment heif_context_alloc() {
+        var mh$ = heif_context_alloc.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_alloc");
             }
+            return (MemorySegment)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_decoding_options_free {
+    private static class heif_context_free {
         public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_decoding_options_free"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_free");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_decoding_options_free(struct heif_decoding_options *)
+     * void heif_context_free(heif_context *)
      * }
      */
-    public static FunctionDescriptor heif_decoding_options_free$descriptor() {
-        return heif_decoding_options_free.DESC;
+    public static FunctionDescriptor heif_context_free$descriptor() {
+        return heif_context_free.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_decoding_options_free(struct heif_decoding_options *)
+     * void heif_context_free(heif_context *)
      * }
      */
-    public static MethodHandle heif_decoding_options_free$handle() {
-        return heif_decoding_options_free.HANDLE;
+    public static MethodHandle heif_context_free$handle() {
+        return heif_context_free.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_context_free(heif_context *)
+     * }
+     */
+    public static MemorySegment heif_context_free$address() {
+        return heif_context_free.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_decoding_options_free(struct heif_decoding_options *)
+     * void heif_context_free(heif_context *)
      * }
      */
-    public static void heif_decoding_options_free(MemorySegment x0) {
-        var mh$ = heif_decoding_options_free.HANDLE;
+    public static void heif_context_free(MemorySegment x0) {
+        var mh$ = heif_context_free.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_decoding_options_free", x0);
+                traceDowncall("heif_context_free", x0);
             }
             mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
+    private static final int heif_reader_grow_status_size_reached = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_reader_grow_status.heif_reader_grow_status_size_reached = 0
+     * }
+     */
+    public static int heif_reader_grow_status_size_reached() {
+        return heif_reader_grow_status_size_reached;
+    }
+    private static final int heif_reader_grow_status_timeout = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_reader_grow_status.heif_reader_grow_status_timeout = 1
+     * }
+     */
+    public static int heif_reader_grow_status_timeout() {
+        return heif_reader_grow_status_timeout;
+    }
+    private static final int heif_reader_grow_status_size_beyond_eof = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_reader_grow_status.heif_reader_grow_status_size_beyond_eof = 2
+     * }
+     */
+    public static int heif_reader_grow_status_size_beyond_eof() {
+        return heif_reader_grow_status_size_beyond_eof;
+    }
+    private static final int heif_reader_grow_status_error = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_reader_grow_status.heif_reader_grow_status_error = 3
+     * }
+     */
+    public static int heif_reader_grow_status_error() {
+        return heif_reader_grow_status_error;
+    }
 
-    private static class heif_decode_image {
+    private static class heif_context_read_from_file {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_error.layout(),
             heif_h.C_POINTER,
             heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_INT,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_decode_image"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_read_from_file");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_decode_image(const struct heif_image_handle *in_handle, struct heif_image **out_img, enum heif_colorspace colorspace, enum heif_chroma chroma, const struct heif_decoding_options *options)
+     * heif_error heif_context_read_from_file(heif_context *, const char *filename, const heif_reading_options *)
      * }
      */
-    public static FunctionDescriptor heif_decode_image$descriptor() {
-        return heif_decode_image.DESC;
+    public static FunctionDescriptor heif_context_read_from_file$descriptor() {
+        return heif_context_read_from_file.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_decode_image(const struct heif_image_handle *in_handle, struct heif_image **out_img, enum heif_colorspace colorspace, enum heif_chroma chroma, const struct heif_decoding_options *options)
+     * heif_error heif_context_read_from_file(heif_context *, const char *filename, const heif_reading_options *)
      * }
      */
-    public static MethodHandle heif_decode_image$handle() {
-        return heif_decode_image.HANDLE;
+    public static MethodHandle heif_context_read_from_file$handle() {
+        return heif_context_read_from_file.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_read_from_file(heif_context *, const char *filename, const heif_reading_options *)
+     * }
+     */
+    public static MemorySegment heif_context_read_from_file$address() {
+        return heif_context_read_from_file.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_decode_image(const struct heif_image_handle *in_handle, struct heif_image **out_img, enum heif_colorspace colorspace, enum heif_chroma chroma, const struct heif_decoding_options *options)
+     * heif_error heif_context_read_from_file(heif_context *, const char *filename, const heif_reading_options *)
      * }
      */
-    public static MemorySegment heif_decode_image(SegmentAllocator allocator, MemorySegment in_handle, MemorySegment out_img, int colorspace, int chroma, MemorySegment options) {
-        var mh$ = heif_decode_image.HANDLE;
+    public static MemorySegment heif_context_read_from_file(SegmentAllocator allocator, MemorySegment x0, MemorySegment filename, MemorySegment x2) {
+        var mh$ = heif_context_read_from_file.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_decode_image", allocator, in_handle, out_img, colorspace, chroma, options);
+                traceDowncall("heif_context_read_from_file", allocator, x0, filename, x2);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, in_handle, out_img, colorspace, chroma, options);
+            return (MemorySegment)mh$.invokeExact(allocator, x0, filename, x2);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_decode_image_alloc {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_decode_image_alloc"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_image *heif_decode_image_alloc(const struct heif_image_handle *in_handle, enum heif_colorspace colorspace, enum heif_chroma chroma, const struct heif_decoding_options *options)
-     * }
-     */
-    public static FunctionDescriptor heif_decode_image_alloc$descriptor() {
-        return heif_decode_image_alloc.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_image *heif_decode_image_alloc(const struct heif_image_handle *in_handle, enum heif_colorspace colorspace, enum heif_chroma chroma, const struct heif_decoding_options *options)
-     * }
-     */
-    public static MethodHandle heif_decode_image_alloc$handle() {
-        return heif_decode_image_alloc.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_image *heif_decode_image_alloc(const struct heif_image_handle *in_handle, enum heif_colorspace colorspace, enum heif_chroma chroma, const struct heif_decoding_options *options)
-     * }
-     */
-    public static MemorySegment heif_decode_image_alloc(MemorySegment in_handle, int colorspace, int chroma, MemorySegment options) {
-        var mh$ = heif_decode_image_alloc.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_decode_image_alloc", in_handle, colorspace, chroma, options);
-            }
-            return (MemorySegment)mh$.invokeExact(in_handle, colorspace, chroma, options);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_get_colorspace {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_colorspace"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * enum heif_colorspace heif_image_get_colorspace(const struct heif_image *)
-     * }
-     */
-    public static FunctionDescriptor heif_image_get_colorspace$descriptor() {
-        return heif_image_get_colorspace.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * enum heif_colorspace heif_image_get_colorspace(const struct heif_image *)
-     * }
-     */
-    public static MethodHandle heif_image_get_colorspace$handle() {
-        return heif_image_get_colorspace.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * enum heif_colorspace heif_image_get_colorspace(const struct heif_image *)
-     * }
-     */
-    public static int heif_image_get_colorspace(MemorySegment x0) {
-        var mh$ = heif_image_get_colorspace.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_get_colorspace", x0);
-            }
-            return (int)mh$.invokeExact(x0);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_get_chroma_format {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_chroma_format"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * enum heif_chroma heif_image_get_chroma_format(const struct heif_image *)
-     * }
-     */
-    public static FunctionDescriptor heif_image_get_chroma_format$descriptor() {
-        return heif_image_get_chroma_format.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * enum heif_chroma heif_image_get_chroma_format(const struct heif_image *)
-     * }
-     */
-    public static MethodHandle heif_image_get_chroma_format$handle() {
-        return heif_image_get_chroma_format.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * enum heif_chroma heif_image_get_chroma_format(const struct heif_image *)
-     * }
-     */
-    public static int heif_image_get_chroma_format(MemorySegment x0) {
-        var mh$ = heif_image_get_chroma_format.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_get_chroma_format", x0);
-            }
-            return (int)mh$.invokeExact(x0);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_get_width {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_width"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_get_width(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static FunctionDescriptor heif_image_get_width$descriptor() {
-        return heif_image_get_width.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_get_width(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static MethodHandle heif_image_get_width$handle() {
-        return heif_image_get_width.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_get_width(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static int heif_image_get_width(MemorySegment x0, int channel) {
-        var mh$ = heif_image_get_width.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_get_width", x0, channel);
-            }
-            return (int)mh$.invokeExact(x0, channel);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_get_height {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_height"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_get_height(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static FunctionDescriptor heif_image_get_height$descriptor() {
-        return heif_image_get_height.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_get_height(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static MethodHandle heif_image_get_height$handle() {
-        return heif_image_get_height.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_get_height(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static int heif_image_get_height(MemorySegment x0, int channel) {
-        var mh$ = heif_image_get_height.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_get_height", x0, channel);
-            }
-            return (int)mh$.invokeExact(x0, channel);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_get_primary_width {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_primary_width"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_get_primary_width(const struct heif_image *)
-     * }
-     */
-    public static FunctionDescriptor heif_image_get_primary_width$descriptor() {
-        return heif_image_get_primary_width.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_get_primary_width(const struct heif_image *)
-     * }
-     */
-    public static MethodHandle heif_image_get_primary_width$handle() {
-        return heif_image_get_primary_width.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_get_primary_width(const struct heif_image *)
-     * }
-     */
-    public static int heif_image_get_primary_width(MemorySegment x0) {
-        var mh$ = heif_image_get_primary_width.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_get_primary_width", x0);
-            }
-            return (int)mh$.invokeExact(x0);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_get_primary_height {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_primary_height"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_get_primary_height(const struct heif_image *)
-     * }
-     */
-    public static FunctionDescriptor heif_image_get_primary_height$descriptor() {
-        return heif_image_get_primary_height.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_get_primary_height(const struct heif_image *)
-     * }
-     */
-    public static MethodHandle heif_image_get_primary_height$handle() {
-        return heif_image_get_primary_height.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_get_primary_height(const struct heif_image *)
-     * }
-     */
-    public static int heif_image_get_primary_height(MemorySegment x0) {
-        var mh$ = heif_image_get_primary_height.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_get_primary_height", x0);
-            }
-            return (int)mh$.invokeExact(x0);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_crop {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_INT,
-            heif_h.C_INT,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_crop"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_crop(struct heif_image *img, int left, int right, int top, int bottom)
-     * }
-     */
-    public static FunctionDescriptor heif_image_crop$descriptor() {
-        return heif_image_crop.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_crop(struct heif_image *img, int left, int right, int top, int bottom)
-     * }
-     */
-    public static MethodHandle heif_image_crop$handle() {
-        return heif_image_crop.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_image_crop(struct heif_image *img, int left, int right, int top, int bottom)
-     * }
-     */
-    public static MemorySegment heif_image_crop(SegmentAllocator allocator, MemorySegment img, int left, int right, int top, int bottom) {
-        var mh$ = heif_image_crop.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_crop", allocator, img, left, right, top, bottom);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, img, left, right, top, bottom);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_get_bits_per_pixel {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_bits_per_pixel"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_get_bits_per_pixel(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static FunctionDescriptor heif_image_get_bits_per_pixel$descriptor() {
-        return heif_image_get_bits_per_pixel.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_get_bits_per_pixel(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static MethodHandle heif_image_get_bits_per_pixel$handle() {
-        return heif_image_get_bits_per_pixel.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_get_bits_per_pixel(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static int heif_image_get_bits_per_pixel(MemorySegment x0, int channel) {
-        var mh$ = heif_image_get_bits_per_pixel.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_get_bits_per_pixel", x0, channel);
-            }
-            return (int)mh$.invokeExact(x0, channel);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_get_bits_per_pixel_range {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_bits_per_pixel_range"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_get_bits_per_pixel_range(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static FunctionDescriptor heif_image_get_bits_per_pixel_range$descriptor() {
-        return heif_image_get_bits_per_pixel_range.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_get_bits_per_pixel_range(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static MethodHandle heif_image_get_bits_per_pixel_range$handle() {
-        return heif_image_get_bits_per_pixel_range.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_get_bits_per_pixel_range(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static int heif_image_get_bits_per_pixel_range(MemorySegment x0, int channel) {
-        var mh$ = heif_image_get_bits_per_pixel_range.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_get_bits_per_pixel_range", x0, channel);
-            }
-            return (int)mh$.invokeExact(x0, channel);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_has_channel {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_has_channel"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_has_channel(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static FunctionDescriptor heif_image_has_channel$descriptor() {
-        return heif_image_has_channel.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_has_channel(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static MethodHandle heif_image_has_channel$handle() {
-        return heif_image_has_channel.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_has_channel(const struct heif_image *, enum heif_channel channel)
-     * }
-     */
-    public static int heif_image_has_channel(MemorySegment x0, int channel) {
-        var mh$ = heif_image_has_channel.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_has_channel", x0, channel);
-            }
-            return (int)mh$.invokeExact(x0, channel);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_get_plane_readonly {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_plane_readonly"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * const uint8_t *heif_image_get_plane_readonly(const struct heif_image *, enum heif_channel channel, int *out_stride)
-     * }
-     */
-    public static FunctionDescriptor heif_image_get_plane_readonly$descriptor() {
-        return heif_image_get_plane_readonly.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * const uint8_t *heif_image_get_plane_readonly(const struct heif_image *, enum heif_channel channel, int *out_stride)
-     * }
-     */
-    public static MethodHandle heif_image_get_plane_readonly$handle() {
-        return heif_image_get_plane_readonly.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * const uint8_t *heif_image_get_plane_readonly(const struct heif_image *, enum heif_channel channel, int *out_stride)
-     * }
-     */
-    public static MemorySegment heif_image_get_plane_readonly(MemorySegment x0, int channel, MemorySegment out_stride) {
-        var mh$ = heif_image_get_plane_readonly.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_get_plane_readonly", x0, channel, out_stride);
-            }
-            return (MemorySegment)mh$.invokeExact(x0, channel, out_stride);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_get_plane {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_get_plane"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * uint8_t *heif_image_get_plane(struct heif_image *, enum heif_channel channel, int *out_stride)
-     * }
-     */
-    public static FunctionDescriptor heif_image_get_plane$descriptor() {
-        return heif_image_get_plane.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * uint8_t *heif_image_get_plane(struct heif_image *, enum heif_channel channel, int *out_stride)
-     * }
-     */
-    public static MethodHandle heif_image_get_plane$handle() {
-        return heif_image_get_plane.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * uint8_t *heif_image_get_plane(struct heif_image *, enum heif_channel channel, int *out_stride)
-     * }
-     */
-    public static MemorySegment heif_image_get_plane(MemorySegment x0, int channel, MemorySegment out_stride) {
-        var mh$ = heif_image_get_plane.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_get_plane", x0, channel, out_stride);
-            }
-            return (MemorySegment)mh$.invokeExact(x0, channel, out_stride);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_scale_image {
+    private static class heif_context_read_from_memory {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_error.layout(),
             heif_h.C_POINTER,
             heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_INT,
+            heif_h.C_LONG,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_scale_image"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_read_from_memory");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_scale_image(const struct heif_image *input, struct heif_image **output, int width, int height, const struct heif_scaling_options *options)
+     * heif_error heif_context_read_from_memory(heif_context *, const void *mem, size_t size, const heif_reading_options *)
      * }
      */
-    public static FunctionDescriptor heif_image_scale_image$descriptor() {
-        return heif_image_scale_image.DESC;
+    public static FunctionDescriptor heif_context_read_from_memory$descriptor() {
+        return heif_context_read_from_memory.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_scale_image(const struct heif_image *input, struct heif_image **output, int width, int height, const struct heif_scaling_options *options)
+     * heif_error heif_context_read_from_memory(heif_context *, const void *mem, size_t size, const heif_reading_options *)
      * }
      */
-    public static MethodHandle heif_image_scale_image$handle() {
-        return heif_image_scale_image.HANDLE;
+    public static MethodHandle heif_context_read_from_memory$handle() {
+        return heif_context_read_from_memory.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_read_from_memory(heif_context *, const void *mem, size_t size, const heif_reading_options *)
+     * }
+     */
+    public static MemorySegment heif_context_read_from_memory$address() {
+        return heif_context_read_from_memory.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_image_scale_image(const struct heif_image *input, struct heif_image **output, int width, int height, const struct heif_scaling_options *options)
+     * heif_error heif_context_read_from_memory(heif_context *, const void *mem, size_t size, const heif_reading_options *)
      * }
      */
-    public static MemorySegment heif_image_scale_image(SegmentAllocator allocator, MemorySegment input, MemorySegment output, int width, int height, MemorySegment options) {
-        var mh$ = heif_image_scale_image.HANDLE;
+    public static MemorySegment heif_context_read_from_memory(SegmentAllocator allocator, MemorySegment x0, MemorySegment mem, long size, MemorySegment x3) {
+        var mh$ = heif_context_read_from_memory.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_scale_image", allocator, input, output, width, height, options);
+                traceDowncall("heif_context_read_from_memory", allocator, x0, mem, size, x3);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, input, output, width, height, options);
+            return (MemorySegment)mh$.invokeExact(allocator, x0, mem, size, x3);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_image_set_raw_color_profile {
+    private static class heif_context_read_from_memory_without_copy {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_LONG,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_read_from_memory_without_copy");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_read_from_memory_without_copy(heif_context *, const void *mem, size_t size, const heif_reading_options *)
+     * }
+     */
+    public static FunctionDescriptor heif_context_read_from_memory_without_copy$descriptor() {
+        return heif_context_read_from_memory_without_copy.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_read_from_memory_without_copy(heif_context *, const void *mem, size_t size, const heif_reading_options *)
+     * }
+     */
+    public static MethodHandle heif_context_read_from_memory_without_copy$handle() {
+        return heif_context_read_from_memory_without_copy.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_read_from_memory_without_copy(heif_context *, const void *mem, size_t size, const heif_reading_options *)
+     * }
+     */
+    public static MemorySegment heif_context_read_from_memory_without_copy$address() {
+        return heif_context_read_from_memory_without_copy.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_read_from_memory_without_copy(heif_context *, const void *mem, size_t size, const heif_reading_options *)
+     * }
+     */
+    public static MemorySegment heif_context_read_from_memory_without_copy(SegmentAllocator allocator, MemorySegment x0, MemorySegment mem, long size, MemorySegment x3) {
+        var mh$ = heif_context_read_from_memory_without_copy.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_read_from_memory_without_copy", allocator, x0, mem, size, x3);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, x0, mem, size, x3);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_read_from_reader {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_error.layout(),
             heif_h.C_POINTER,
             heif_h.C_POINTER,
             heif_h.C_POINTER,
-            heif_h.C_LONG_LONG
+            heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_set_raw_color_profile"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_read_from_reader");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_set_raw_color_profile(struct heif_image *image, const char *profile_type_fourcc_string, const void *profile_data, const size_t profile_size)
+     * heif_error heif_context_read_from_reader(heif_context *, const heif_reader *reader, void *userdata, const heif_reading_options *)
      * }
      */
-    public static FunctionDescriptor heif_image_set_raw_color_profile$descriptor() {
-        return heif_image_set_raw_color_profile.DESC;
+    public static FunctionDescriptor heif_context_read_from_reader$descriptor() {
+        return heif_context_read_from_reader.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_set_raw_color_profile(struct heif_image *image, const char *profile_type_fourcc_string, const void *profile_data, const size_t profile_size)
+     * heif_error heif_context_read_from_reader(heif_context *, const heif_reader *reader, void *userdata, const heif_reading_options *)
      * }
      */
-    public static MethodHandle heif_image_set_raw_color_profile$handle() {
-        return heif_image_set_raw_color_profile.HANDLE;
+    public static MethodHandle heif_context_read_from_reader$handle() {
+        return heif_context_read_from_reader.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_read_from_reader(heif_context *, const heif_reader *reader, void *userdata, const heif_reading_options *)
+     * }
+     */
+    public static MemorySegment heif_context_read_from_reader$address() {
+        return heif_context_read_from_reader.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_image_set_raw_color_profile(struct heif_image *image, const char *profile_type_fourcc_string, const void *profile_data, const size_t profile_size)
+     * heif_error heif_context_read_from_reader(heif_context *, const heif_reader *reader, void *userdata, const heif_reading_options *)
      * }
      */
-    public static MemorySegment heif_image_set_raw_color_profile(SegmentAllocator allocator, MemorySegment image, MemorySegment profile_type_fourcc_string, MemorySegment profile_data, long profile_size) {
-        var mh$ = heif_image_set_raw_color_profile.HANDLE;
+    public static MemorySegment heif_context_read_from_reader(SegmentAllocator allocator, MemorySegment x0, MemorySegment reader, MemorySegment userdata, MemorySegment x3) {
+        var mh$ = heif_context_read_from_reader.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_set_raw_color_profile", allocator, image, profile_type_fourcc_string, profile_data, profile_size);
+                traceDowncall("heif_context_read_from_reader", allocator, x0, reader, userdata, x3);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, image, profile_type_fourcc_string, profile_data, profile_size);
+            return (MemorySegment)mh$.invokeExact(allocator, x0, reader, userdata, x3);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_image_set_nclx_color_profile {
+    private static class heif_context_get_number_of_top_level_images {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_get_number_of_top_level_images");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_context_get_number_of_top_level_images(heif_context *ctx)
+     * }
+     */
+    public static FunctionDescriptor heif_context_get_number_of_top_level_images$descriptor() {
+        return heif_context_get_number_of_top_level_images.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_context_get_number_of_top_level_images(heif_context *ctx)
+     * }
+     */
+    public static MethodHandle heif_context_get_number_of_top_level_images$handle() {
+        return heif_context_get_number_of_top_level_images.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_context_get_number_of_top_level_images(heif_context *ctx)
+     * }
+     */
+    public static MemorySegment heif_context_get_number_of_top_level_images$address() {
+        return heif_context_get_number_of_top_level_images.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_context_get_number_of_top_level_images(heif_context *ctx)
+     * }
+     */
+    public static int heif_context_get_number_of_top_level_images(MemorySegment ctx) {
+        var mh$ = heif_context_get_number_of_top_level_images.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_get_number_of_top_level_images", ctx);
+            }
+            return (int)mh$.invokeExact(ctx);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_is_top_level_image_ID {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_is_top_level_image_ID");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_context_is_top_level_image_ID(heif_context *ctx, heif_item_id id)
+     * }
+     */
+    public static FunctionDescriptor heif_context_is_top_level_image_ID$descriptor() {
+        return heif_context_is_top_level_image_ID.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_context_is_top_level_image_ID(heif_context *ctx, heif_item_id id)
+     * }
+     */
+    public static MethodHandle heif_context_is_top_level_image_ID$handle() {
+        return heif_context_is_top_level_image_ID.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_context_is_top_level_image_ID(heif_context *ctx, heif_item_id id)
+     * }
+     */
+    public static MemorySegment heif_context_is_top_level_image_ID$address() {
+        return heif_context_is_top_level_image_ID.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_context_is_top_level_image_ID(heif_context *ctx, heif_item_id id)
+     * }
+     */
+    public static int heif_context_is_top_level_image_ID(MemorySegment ctx, int id) {
+        var mh$ = heif_context_is_top_level_image_ID.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_is_top_level_image_ID", ctx, id);
+            }
+            return (int)mh$.invokeExact(ctx, id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_get_list_of_top_level_image_IDs {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_get_list_of_top_level_image_IDs");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_context_get_list_of_top_level_image_IDs(heif_context *ctx, heif_item_id *ID_array, int count)
+     * }
+     */
+    public static FunctionDescriptor heif_context_get_list_of_top_level_image_IDs$descriptor() {
+        return heif_context_get_list_of_top_level_image_IDs.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_context_get_list_of_top_level_image_IDs(heif_context *ctx, heif_item_id *ID_array, int count)
+     * }
+     */
+    public static MethodHandle heif_context_get_list_of_top_level_image_IDs$handle() {
+        return heif_context_get_list_of_top_level_image_IDs.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_context_get_list_of_top_level_image_IDs(heif_context *ctx, heif_item_id *ID_array, int count)
+     * }
+     */
+    public static MemorySegment heif_context_get_list_of_top_level_image_IDs$address() {
+        return heif_context_get_list_of_top_level_image_IDs.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_context_get_list_of_top_level_image_IDs(heif_context *ctx, heif_item_id *ID_array, int count)
+     * }
+     */
+    public static int heif_context_get_list_of_top_level_image_IDs(MemorySegment ctx, MemorySegment ID_array, int count) {
+        var mh$ = heif_context_get_list_of_top_level_image_IDs.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_get_list_of_top_level_image_IDs", ctx, ID_array, count);
+            }
+            return (int)mh$.invokeExact(ctx, ID_array, count);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_get_primary_image_ID {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_error.layout(),
             heif_h.C_POINTER,
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_set_nclx_color_profile"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_get_primary_image_ID");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_set_nclx_color_profile(struct heif_image *image, const struct heif_color_profile_nclx *color_profile)
+     * heif_error heif_context_get_primary_image_ID(heif_context *ctx, heif_item_id *id)
      * }
      */
-    public static FunctionDescriptor heif_image_set_nclx_color_profile$descriptor() {
-        return heif_image_set_nclx_color_profile.DESC;
+    public static FunctionDescriptor heif_context_get_primary_image_ID$descriptor() {
+        return heif_context_get_primary_image_ID.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_image_set_nclx_color_profile(struct heif_image *image, const struct heif_color_profile_nclx *color_profile)
+     * heif_error heif_context_get_primary_image_ID(heif_context *ctx, heif_item_id *id)
      * }
      */
-    public static MethodHandle heif_image_set_nclx_color_profile$handle() {
-        return heif_image_set_nclx_color_profile.HANDLE;
+    public static MethodHandle heif_context_get_primary_image_ID$handle() {
+        return heif_context_get_primary_image_ID.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_get_primary_image_ID(heif_context *ctx, heif_item_id *id)
+     * }
+     */
+    public static MemorySegment heif_context_get_primary_image_ID$address() {
+        return heif_context_get_primary_image_ID.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_image_set_nclx_color_profile(struct heif_image *image, const struct heif_color_profile_nclx *color_profile)
+     * heif_error heif_context_get_primary_image_ID(heif_context *ctx, heif_item_id *id)
      * }
      */
-    public static MemorySegment heif_image_set_nclx_color_profile(SegmentAllocator allocator, MemorySegment image, MemorySegment color_profile) {
-        var mh$ = heif_image_set_nclx_color_profile.HANDLE;
+    public static MemorySegment heif_context_get_primary_image_ID(SegmentAllocator allocator, MemorySegment ctx, MemorySegment id) {
+        var mh$ = heif_context_get_primary_image_ID.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_set_nclx_color_profile", allocator, image, color_profile);
+                traceDowncall("heif_context_get_primary_image_ID", allocator, ctx, id);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, image, color_profile);
+            return (MemorySegment)mh$.invokeExact(allocator, ctx, id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_image_release {
+    private static class heif_context_get_primary_image_handle {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_get_primary_image_handle");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_get_primary_image_handle(heif_context *ctx, heif_image_handle **)
+     * }
+     */
+    public static FunctionDescriptor heif_context_get_primary_image_handle$descriptor() {
+        return heif_context_get_primary_image_handle.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_get_primary_image_handle(heif_context *ctx, heif_image_handle **)
+     * }
+     */
+    public static MethodHandle heif_context_get_primary_image_handle$handle() {
+        return heif_context_get_primary_image_handle.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_get_primary_image_handle(heif_context *ctx, heif_image_handle **)
+     * }
+     */
+    public static MemorySegment heif_context_get_primary_image_handle$address() {
+        return heif_context_get_primary_image_handle.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_get_primary_image_handle(heif_context *ctx, heif_image_handle **)
+     * }
+     */
+    public static MemorySegment heif_context_get_primary_image_handle(SegmentAllocator allocator, MemorySegment ctx, MemorySegment x1) {
+        var mh$ = heif_context_get_primary_image_handle.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_get_primary_image_handle", allocator, ctx, x1);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, ctx, x1);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_get_image_handle {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_get_image_handle");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_get_image_handle(heif_context *ctx, heif_item_id id, heif_image_handle **)
+     * }
+     */
+    public static FunctionDescriptor heif_context_get_image_handle$descriptor() {
+        return heif_context_get_image_handle.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_get_image_handle(heif_context *ctx, heif_item_id id, heif_image_handle **)
+     * }
+     */
+    public static MethodHandle heif_context_get_image_handle$handle() {
+        return heif_context_get_image_handle.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_get_image_handle(heif_context *ctx, heif_item_id id, heif_image_handle **)
+     * }
+     */
+    public static MemorySegment heif_context_get_image_handle$address() {
+        return heif_context_get_image_handle.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_get_image_handle(heif_context *ctx, heif_item_id id, heif_image_handle **)
+     * }
+     */
+    public static MemorySegment heif_context_get_image_handle(SegmentAllocator allocator, MemorySegment ctx, int id, MemorySegment x2) {
+        var mh$ = heif_context_get_image_handle.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_get_image_handle", allocator, ctx, id, x2);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, ctx, id, x2);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_debug_dump_boxes_to_file {
         public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
-            heif_h.C_POINTER
+            heif_h.C_POINTER,
+            heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_release"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_debug_dump_boxes_to_file");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_image_release(const struct heif_image *)
+     * void heif_context_debug_dump_boxes_to_file(heif_context *ctx, int fd)
      * }
      */
-    public static FunctionDescriptor heif_image_release$descriptor() {
-        return heif_image_release.DESC;
+    public static FunctionDescriptor heif_context_debug_dump_boxes_to_file$descriptor() {
+        return heif_context_debug_dump_boxes_to_file.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_image_release(const struct heif_image *)
+     * void heif_context_debug_dump_boxes_to_file(heif_context *ctx, int fd)
      * }
      */
-    public static MethodHandle heif_image_release$handle() {
-        return heif_image_release.HANDLE;
+    public static MethodHandle heif_context_debug_dump_boxes_to_file$handle() {
+        return heif_context_debug_dump_boxes_to_file.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_context_debug_dump_boxes_to_file(heif_context *ctx, int fd)
+     * }
+     */
+    public static MemorySegment heif_context_debug_dump_boxes_to_file$address() {
+        return heif_context_debug_dump_boxes_to_file.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_image_release(const struct heif_image *)
+     * void heif_context_debug_dump_boxes_to_file(heif_context *ctx, int fd)
      * }
      */
-    public static void heif_image_release(MemorySegment x0) {
-        var mh$ = heif_image_release.HANDLE;
+    public static void heif_context_debug_dump_boxes_to_file(MemorySegment ctx, int fd) {
+        var mh$ = heif_context_debug_dump_boxes_to_file.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_release", x0);
+                traceDowncall("heif_context_debug_dump_boxes_to_file", ctx, fd);
             }
-            mh$.invokeExact(x0);
+            mh$.invokeExact(ctx, fd);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_set_write_mini_format {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_set_write_mini_format");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_context_set_write_mini_format(heif_context *, int enable)
+     * }
+     */
+    public static FunctionDescriptor heif_context_set_write_mini_format$descriptor() {
+        return heif_context_set_write_mini_format.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_context_set_write_mini_format(heif_context *, int enable)
+     * }
+     */
+    public static MethodHandle heif_context_set_write_mini_format$handle() {
+        return heif_context_set_write_mini_format.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_context_set_write_mini_format(heif_context *, int enable)
+     * }
+     */
+    public static MemorySegment heif_context_set_write_mini_format$address() {
+        return heif_context_set_write_mini_format.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_context_set_write_mini_format(heif_context *, int enable)
+     * }
+     */
+    public static void heif_context_set_write_mini_format(MemorySegment x0, int enable) {
+        var mh$ = heif_context_set_write_mini_format.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_set_write_mini_format", x0, enable);
+            }
+            mh$.invokeExact(x0, enable);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -5890,15 +11379,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_write_to_file"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_write_to_file");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_write_to_file(struct heif_context *, const char *filename)
+     * heif_error heif_context_write_to_file(heif_context *, const char *filename)
      * }
      */
     public static FunctionDescriptor heif_context_write_to_file$descriptor() {
@@ -5908,15 +11397,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_write_to_file(struct heif_context *, const char *filename)
+     * heif_error heif_context_write_to_file(heif_context *, const char *filename)
      * }
      */
     public static MethodHandle heif_context_write_to_file$handle() {
         return heif_context_write_to_file.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_write_to_file(heif_context *, const char *filename)
+     * }
+     */
+    public static MemorySegment heif_context_write_to_file$address() {
+        return heif_context_write_to_file.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_context_write_to_file(struct heif_context *, const char *filename)
+     * heif_error heif_context_write_to_file(heif_context *, const char *filename)
      * }
      */
     public static MemorySegment heif_context_write_to_file(SegmentAllocator allocator, MemorySegment x0, MemorySegment filename) {
@@ -5926,6 +11426,8 @@ public class heif_h {
                 traceDowncall("heif_context_write_to_file", allocator, x0, filename);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, filename);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -5939,15 +11441,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_write"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_write");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_write(struct heif_context *, struct heif_writer *writer, void *userdata)
+     * heif_error heif_context_write(heif_context *, heif_writer *writer, void *userdata)
      * }
      */
     public static FunctionDescriptor heif_context_write$descriptor() {
@@ -5957,15 +11459,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_write(struct heif_context *, struct heif_writer *writer, void *userdata)
+     * heif_error heif_context_write(heif_context *, heif_writer *writer, void *userdata)
      * }
      */
     public static MethodHandle heif_context_write$handle() {
         return heif_context_write.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_write(heif_context *, heif_writer *writer, void *userdata)
+     * }
+     */
+    public static MemorySegment heif_context_write$address() {
+        return heif_context_write.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_context_write(struct heif_context *, struct heif_writer *writer, void *userdata)
+     * heif_error heif_context_write(heif_context *, heif_writer *writer, void *userdata)
      * }
      */
     public static MemorySegment heif_context_write(SegmentAllocator allocator, MemorySegment x0, MemorySegment writer, MemorySegment userdata) {
@@ -5975,57 +11488,131 @@ public class heif_h {
                 traceDowncall("heif_context_write", allocator, x0, writer, userdata);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, writer, userdata);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_get_encoder_descriptors {
+    private static class heif_have_encoder_for_format {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             heif_h.C_INT,
-            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_have_encoder_for_format");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_have_encoder_for_format(heif_compression_format format)
+     * }
+     */
+    public static FunctionDescriptor heif_have_encoder_for_format$descriptor() {
+        return heif_have_encoder_for_format.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_have_encoder_for_format(heif_compression_format format)
+     * }
+     */
+    public static MethodHandle heif_have_encoder_for_format$handle() {
+        return heif_have_encoder_for_format.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_have_encoder_for_format(heif_compression_format format)
+     * }
+     */
+    public static MemorySegment heif_have_encoder_for_format$address() {
+        return heif_have_encoder_for_format.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_have_encoder_for_format(heif_compression_format format)
+     * }
+     */
+    public static int heif_have_encoder_for_format(int format) {
+        var mh$ = heif_have_encoder_for_format.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_have_encoder_for_format", format);
+            }
+            return (int)mh$.invokeExact(format);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_get_encoder_descriptors {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
             heif_h.C_INT,
             heif_h.C_POINTER,
             heif_h.C_POINTER,
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_get_encoder_descriptors"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_get_encoder_descriptors");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_context_get_encoder_descriptors(struct heif_context *, enum heif_compression_format format_filter, const char *name_filter, const struct heif_encoder_descriptor **out_encoders, int count)
+     * int heif_get_encoder_descriptors(heif_compression_format format_filter, const char *name_filter, const heif_encoder_descriptor **out_encoders, int count)
      * }
      */
-    public static FunctionDescriptor heif_context_get_encoder_descriptors$descriptor() {
-        return heif_context_get_encoder_descriptors.DESC;
+    public static FunctionDescriptor heif_get_encoder_descriptors$descriptor() {
+        return heif_get_encoder_descriptors.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_context_get_encoder_descriptors(struct heif_context *, enum heif_compression_format format_filter, const char *name_filter, const struct heif_encoder_descriptor **out_encoders, int count)
+     * int heif_get_encoder_descriptors(heif_compression_format format_filter, const char *name_filter, const heif_encoder_descriptor **out_encoders, int count)
      * }
      */
-    public static MethodHandle heif_context_get_encoder_descriptors$handle() {
-        return heif_context_get_encoder_descriptors.HANDLE;
+    public static MethodHandle heif_get_encoder_descriptors$handle() {
+        return heif_get_encoder_descriptors.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_get_encoder_descriptors(heif_compression_format format_filter, const char *name_filter, const heif_encoder_descriptor **out_encoders, int count)
+     * }
+     */
+    public static MemorySegment heif_get_encoder_descriptors$address() {
+        return heif_get_encoder_descriptors.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_context_get_encoder_descriptors(struct heif_context *, enum heif_compression_format format_filter, const char *name_filter, const struct heif_encoder_descriptor **out_encoders, int count)
+     * int heif_get_encoder_descriptors(heif_compression_format format_filter, const char *name_filter, const heif_encoder_descriptor **out_encoders, int count)
      * }
      */
-    public static int heif_context_get_encoder_descriptors(MemorySegment x0, int format_filter, MemorySegment name_filter, MemorySegment out_encoders, int count) {
-        var mh$ = heif_context_get_encoder_descriptors.HANDLE;
+    public static int heif_get_encoder_descriptors(int format_filter, MemorySegment name_filter, MemorySegment out_encoders, int count) {
+        var mh$ = heif_get_encoder_descriptors.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_get_encoder_descriptors", x0, format_filter, name_filter, out_encoders, count);
+                traceDowncall("heif_get_encoder_descriptors", format_filter, name_filter, out_encoders, count);
             }
-            return (int)mh$.invokeExact(x0, format_filter, name_filter, out_encoders, count);
+            return (int)mh$.invokeExact(format_filter, name_filter, out_encoders, count);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6037,15 +11624,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_descriptor_get_name"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_descriptor_get_name");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * const char *heif_encoder_descriptor_get_name(const struct heif_encoder_descriptor *)
+     * const char *heif_encoder_descriptor_get_name(const heif_encoder_descriptor *)
      * }
      */
     public static FunctionDescriptor heif_encoder_descriptor_get_name$descriptor() {
@@ -6055,15 +11642,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * const char *heif_encoder_descriptor_get_name(const struct heif_encoder_descriptor *)
+     * const char *heif_encoder_descriptor_get_name(const heif_encoder_descriptor *)
      * }
      */
     public static MethodHandle heif_encoder_descriptor_get_name$handle() {
         return heif_encoder_descriptor_get_name.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_encoder_descriptor_get_name(const heif_encoder_descriptor *)
+     * }
+     */
+    public static MemorySegment heif_encoder_descriptor_get_name$address() {
+        return heif_encoder_descriptor_get_name.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * const char *heif_encoder_descriptor_get_name(const struct heif_encoder_descriptor *)
+     * const char *heif_encoder_descriptor_get_name(const heif_encoder_descriptor *)
      * }
      */
     public static MemorySegment heif_encoder_descriptor_get_name(MemorySegment x0) {
@@ -6073,6 +11671,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_descriptor_get_name", x0);
             }
             return (MemorySegment)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6084,15 +11684,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_descriptor_get_id_name"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_descriptor_get_id_name");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * const char *heif_encoder_descriptor_get_id_name(const struct heif_encoder_descriptor *)
+     * const char *heif_encoder_descriptor_get_id_name(const heif_encoder_descriptor *)
      * }
      */
     public static FunctionDescriptor heif_encoder_descriptor_get_id_name$descriptor() {
@@ -6102,15 +11702,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * const char *heif_encoder_descriptor_get_id_name(const struct heif_encoder_descriptor *)
+     * const char *heif_encoder_descriptor_get_id_name(const heif_encoder_descriptor *)
      * }
      */
     public static MethodHandle heif_encoder_descriptor_get_id_name$handle() {
         return heif_encoder_descriptor_get_id_name.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_encoder_descriptor_get_id_name(const heif_encoder_descriptor *)
+     * }
+     */
+    public static MemorySegment heif_encoder_descriptor_get_id_name$address() {
+        return heif_encoder_descriptor_get_id_name.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * const char *heif_encoder_descriptor_get_id_name(const struct heif_encoder_descriptor *)
+     * const char *heif_encoder_descriptor_get_id_name(const heif_encoder_descriptor *)
      * }
      */
     public static MemorySegment heif_encoder_descriptor_get_id_name(MemorySegment x0) {
@@ -6120,6 +11731,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_descriptor_get_id_name", x0);
             }
             return (MemorySegment)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6131,15 +11744,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_descriptor_get_compression_format"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_descriptor_get_compression_format");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * enum heif_compression_format heif_encoder_descriptor_get_compression_format(const struct heif_encoder_descriptor *)
+     * heif_compression_format heif_encoder_descriptor_get_compression_format(const heif_encoder_descriptor *)
      * }
      */
     public static FunctionDescriptor heif_encoder_descriptor_get_compression_format$descriptor() {
@@ -6149,15 +11762,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * enum heif_compression_format heif_encoder_descriptor_get_compression_format(const struct heif_encoder_descriptor *)
+     * heif_compression_format heif_encoder_descriptor_get_compression_format(const heif_encoder_descriptor *)
      * }
      */
     public static MethodHandle heif_encoder_descriptor_get_compression_format$handle() {
         return heif_encoder_descriptor_get_compression_format.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_compression_format heif_encoder_descriptor_get_compression_format(const heif_encoder_descriptor *)
+     * }
+     */
+    public static MemorySegment heif_encoder_descriptor_get_compression_format$address() {
+        return heif_encoder_descriptor_get_compression_format.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * enum heif_compression_format heif_encoder_descriptor_get_compression_format(const struct heif_encoder_descriptor *)
+     * heif_compression_format heif_encoder_descriptor_get_compression_format(const heif_encoder_descriptor *)
      * }
      */
     public static int heif_encoder_descriptor_get_compression_format(MemorySegment x0) {
@@ -6167,6 +11791,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_descriptor_get_compression_format", x0);
             }
             return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6178,15 +11804,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_descriptor_supports_lossy_compression"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_descriptor_supports_lossy_compression");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supports_lossy_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supports_lossy_compression(const heif_encoder_descriptor *)
      * }
      */
     public static FunctionDescriptor heif_encoder_descriptor_supports_lossy_compression$descriptor() {
@@ -6196,15 +11822,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supports_lossy_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supports_lossy_compression(const heif_encoder_descriptor *)
      * }
      */
     public static MethodHandle heif_encoder_descriptor_supports_lossy_compression$handle() {
         return heif_encoder_descriptor_supports_lossy_compression.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_encoder_descriptor_supports_lossy_compression(const heif_encoder_descriptor *)
+     * }
+     */
+    public static MemorySegment heif_encoder_descriptor_supports_lossy_compression$address() {
+        return heif_encoder_descriptor_supports_lossy_compression.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supports_lossy_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supports_lossy_compression(const heif_encoder_descriptor *)
      * }
      */
     public static int heif_encoder_descriptor_supports_lossy_compression(MemorySegment x0) {
@@ -6214,6 +11851,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_descriptor_supports_lossy_compression", x0);
             }
             return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6225,15 +11864,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_descriptor_supports_lossless_compression"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_descriptor_supports_lossless_compression");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supports_lossless_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supports_lossless_compression(const heif_encoder_descriptor *)
      * }
      */
     public static FunctionDescriptor heif_encoder_descriptor_supports_lossless_compression$descriptor() {
@@ -6243,15 +11882,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supports_lossless_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supports_lossless_compression(const heif_encoder_descriptor *)
      * }
      */
     public static MethodHandle heif_encoder_descriptor_supports_lossless_compression$handle() {
         return heif_encoder_descriptor_supports_lossless_compression.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_encoder_descriptor_supports_lossless_compression(const heif_encoder_descriptor *)
+     * }
+     */
+    public static MemorySegment heif_encoder_descriptor_supports_lossless_compression$address() {
+        return heif_encoder_descriptor_supports_lossless_compression.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supports_lossless_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supports_lossless_compression(const heif_encoder_descriptor *)
      * }
      */
     public static int heif_encoder_descriptor_supports_lossless_compression(MemorySegment x0) {
@@ -6261,6 +11911,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_descriptor_supports_lossless_compression", x0);
             }
             return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6274,15 +11926,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_get_encoder"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_get_encoder");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_get_encoder(struct heif_context *context, const struct heif_encoder_descriptor *, struct heif_encoder **out_encoder)
+     * heif_error heif_context_get_encoder(heif_context *context, const heif_encoder_descriptor *, heif_encoder **out_encoder)
      * }
      */
     public static FunctionDescriptor heif_context_get_encoder$descriptor() {
@@ -6292,15 +11944,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_get_encoder(struct heif_context *context, const struct heif_encoder_descriptor *, struct heif_encoder **out_encoder)
+     * heif_error heif_context_get_encoder(heif_context *context, const heif_encoder_descriptor *, heif_encoder **out_encoder)
      * }
      */
     public static MethodHandle heif_context_get_encoder$handle() {
         return heif_context_get_encoder.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_get_encoder(heif_context *context, const heif_encoder_descriptor *, heif_encoder **out_encoder)
+     * }
+     */
+    public static MemorySegment heif_context_get_encoder$address() {
+        return heif_context_get_encoder.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_context_get_encoder(struct heif_context *context, const struct heif_encoder_descriptor *, struct heif_encoder **out_encoder)
+     * heif_error heif_context_get_encoder(heif_context *context, const heif_encoder_descriptor *, heif_encoder **out_encoder)
      * }
      */
     public static MemorySegment heif_context_get_encoder(SegmentAllocator allocator, MemorySegment context, MemorySegment x1, MemorySegment out_encoder) {
@@ -6310,100 +11973,8 @@ public class heif_h {
                 traceDowncall("heif_context_get_encoder", allocator, context, x1, out_encoder);
             }
             return (MemorySegment)mh$.invokeExact(allocator, context, x1, out_encoder);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_have_decoder_for_format {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_have_decoder_for_format"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_have_decoder_for_format(enum heif_compression_format format)
-     * }
-     */
-    public static FunctionDescriptor heif_have_decoder_for_format$descriptor() {
-        return heif_have_decoder_for_format.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_have_decoder_for_format(enum heif_compression_format format)
-     * }
-     */
-    public static MethodHandle heif_have_decoder_for_format$handle() {
-        return heif_have_decoder_for_format.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_have_decoder_for_format(enum heif_compression_format format)
-     * }
-     */
-    public static int heif_have_decoder_for_format(int format) {
-        var mh$ = heif_have_decoder_for_format.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_have_decoder_for_format", format);
-            }
-            return (int)mh$.invokeExact(format);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_have_encoder_for_format {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_have_encoder_for_format"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_have_encoder_for_format(enum heif_compression_format format)
-     * }
-     */
-    public static FunctionDescriptor heif_have_encoder_for_format$descriptor() {
-        return heif_have_encoder_for_format.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_have_encoder_for_format(enum heif_compression_format format)
-     * }
-     */
-    public static MethodHandle heif_have_encoder_for_format$handle() {
-        return heif_have_encoder_for_format.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_have_encoder_for_format(enum heif_compression_format format)
-     * }
-     */
-    public static int heif_have_encoder_for_format(int format) {
-        var mh$ = heif_have_encoder_for_format.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_have_encoder_for_format", format);
-            }
-            return (int)mh$.invokeExact(format);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6417,15 +11988,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_get_encoder_for_format"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_get_encoder_for_format");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_get_encoder_for_format(struct heif_context *context, enum heif_compression_format format, struct heif_encoder **)
+     * heif_error heif_context_get_encoder_for_format(heif_context *context, heif_compression_format format, heif_encoder **)
      * }
      */
     public static FunctionDescriptor heif_context_get_encoder_for_format$descriptor() {
@@ -6435,15 +12006,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_get_encoder_for_format(struct heif_context *context, enum heif_compression_format format, struct heif_encoder **)
+     * heif_error heif_context_get_encoder_for_format(heif_context *context, heif_compression_format format, heif_encoder **)
      * }
      */
     public static MethodHandle heif_context_get_encoder_for_format$handle() {
         return heif_context_get_encoder_for_format.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_get_encoder_for_format(heif_context *context, heif_compression_format format, heif_encoder **)
+     * }
+     */
+    public static MemorySegment heif_context_get_encoder_for_format$address() {
+        return heif_context_get_encoder_for_format.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_context_get_encoder_for_format(struct heif_context *context, enum heif_compression_format format, struct heif_encoder **)
+     * heif_error heif_context_get_encoder_for_format(heif_context *context, heif_compression_format format, heif_encoder **)
      * }
      */
     public static MemorySegment heif_context_get_encoder_for_format(SegmentAllocator allocator, MemorySegment context, int format, MemorySegment x2) {
@@ -6453,6 +12035,8 @@ public class heif_h {
                 traceDowncall("heif_context_get_encoder_for_format", allocator, context, format, x2);
             }
             return (MemorySegment)mh$.invokeExact(allocator, context, format, x2);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6463,15 +12047,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_release"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_release");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_encoder_release(struct heif_encoder *)
+     * void heif_encoder_release(heif_encoder *)
      * }
      */
     public static FunctionDescriptor heif_encoder_release$descriptor() {
@@ -6481,15 +12065,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_encoder_release(struct heif_encoder *)
+     * void heif_encoder_release(heif_encoder *)
      * }
      */
     public static MethodHandle heif_encoder_release$handle() {
         return heif_encoder_release.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_encoder_release(heif_encoder *)
+     * }
+     */
+    public static MemorySegment heif_encoder_release$address() {
+        return heif_encoder_release.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_encoder_release(struct heif_encoder *)
+     * void heif_encoder_release(heif_encoder *)
      * }
      */
     public static void heif_encoder_release(MemorySegment x0) {
@@ -6499,6 +12094,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_release", x0);
             }
             mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6510,15 +12107,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_get_name"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_get_name");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * const char *heif_encoder_get_name(const struct heif_encoder *)
+     * const char *heif_encoder_get_name(const heif_encoder *)
      * }
      */
     public static FunctionDescriptor heif_encoder_get_name$descriptor() {
@@ -6528,15 +12125,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * const char *heif_encoder_get_name(const struct heif_encoder *)
+     * const char *heif_encoder_get_name(const heif_encoder *)
      * }
      */
     public static MethodHandle heif_encoder_get_name$handle() {
         return heif_encoder_get_name.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_encoder_get_name(const heif_encoder *)
+     * }
+     */
+    public static MemorySegment heif_encoder_get_name$address() {
+        return heif_encoder_get_name.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * const char *heif_encoder_get_name(const struct heif_encoder *)
+     * const char *heif_encoder_get_name(const heif_encoder *)
      * }
      */
     public static MemorySegment heif_encoder_get_name(MemorySegment x0) {
@@ -6546,6 +12154,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_get_name", x0);
             }
             return (MemorySegment)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6558,15 +12168,15 @@ public class heif_h {
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_set_lossy_quality"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_set_lossy_quality");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_lossy_quality(struct heif_encoder *, int quality)
+     * heif_error heif_encoder_set_lossy_quality(heif_encoder *, int quality)
      * }
      */
     public static FunctionDescriptor heif_encoder_set_lossy_quality$descriptor() {
@@ -6576,15 +12186,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_lossy_quality(struct heif_encoder *, int quality)
+     * heif_error heif_encoder_set_lossy_quality(heif_encoder *, int quality)
      * }
      */
     public static MethodHandle heif_encoder_set_lossy_quality$handle() {
         return heif_encoder_set_lossy_quality.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_set_lossy_quality(heif_encoder *, int quality)
+     * }
+     */
+    public static MemorySegment heif_encoder_set_lossy_quality$address() {
+        return heif_encoder_set_lossy_quality.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_lossy_quality(struct heif_encoder *, int quality)
+     * heif_error heif_encoder_set_lossy_quality(heif_encoder *, int quality)
      * }
      */
     public static MemorySegment heif_encoder_set_lossy_quality(SegmentAllocator allocator, MemorySegment x0, int quality) {
@@ -6594,6 +12215,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_set_lossy_quality", allocator, x0, quality);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, quality);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6606,15 +12229,15 @@ public class heif_h {
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_set_lossless"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_set_lossless");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_lossless(struct heif_encoder *, int enable)
+     * heif_error heif_encoder_set_lossless(heif_encoder *, int enable)
      * }
      */
     public static FunctionDescriptor heif_encoder_set_lossless$descriptor() {
@@ -6624,15 +12247,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_lossless(struct heif_encoder *, int enable)
+     * heif_error heif_encoder_set_lossless(heif_encoder *, int enable)
      * }
      */
     public static MethodHandle heif_encoder_set_lossless$handle() {
         return heif_encoder_set_lossless.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_set_lossless(heif_encoder *, int enable)
+     * }
+     */
+    public static MemorySegment heif_encoder_set_lossless$address() {
+        return heif_encoder_set_lossless.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_lossless(struct heif_encoder *, int enable)
+     * heif_error heif_encoder_set_lossless(heif_encoder *, int enable)
      * }
      */
     public static MemorySegment heif_encoder_set_lossless(SegmentAllocator allocator, MemorySegment x0, int enable) {
@@ -6642,6 +12276,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_set_lossless", allocator, x0, enable);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, enable);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6654,15 +12290,15 @@ public class heif_h {
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_set_logging_level"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_set_logging_level");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_logging_level(struct heif_encoder *, int level)
+     * heif_error heif_encoder_set_logging_level(heif_encoder *, int level)
      * }
      */
     public static FunctionDescriptor heif_encoder_set_logging_level$descriptor() {
@@ -6672,15 +12308,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_logging_level(struct heif_encoder *, int level)
+     * heif_error heif_encoder_set_logging_level(heif_encoder *, int level)
      * }
      */
     public static MethodHandle heif_encoder_set_logging_level$handle() {
         return heif_encoder_set_logging_level.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_set_logging_level(heif_encoder *, int level)
+     * }
+     */
+    public static MemorySegment heif_encoder_set_logging_level$address() {
+        return heif_encoder_set_logging_level.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_logging_level(struct heif_encoder *, int level)
+     * heif_error heif_encoder_set_logging_level(heif_encoder *, int level)
      * }
      */
     public static MemorySegment heif_encoder_set_logging_level(SegmentAllocator allocator, MemorySegment x0, int level) {
@@ -6690,6 +12337,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_set_logging_level", allocator, x0, level);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, level);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6701,15 +12350,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_list_parameters"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_list_parameters");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * const struct heif_encoder_parameter *const *heif_encoder_list_parameters(struct heif_encoder *)
+     * const heif_encoder_parameter *const *heif_encoder_list_parameters(heif_encoder *)
      * }
      */
     public static FunctionDescriptor heif_encoder_list_parameters$descriptor() {
@@ -6719,15 +12368,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * const struct heif_encoder_parameter *const *heif_encoder_list_parameters(struct heif_encoder *)
+     * const heif_encoder_parameter *const *heif_encoder_list_parameters(heif_encoder *)
      * }
      */
     public static MethodHandle heif_encoder_list_parameters$handle() {
         return heif_encoder_list_parameters.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const heif_encoder_parameter *const *heif_encoder_list_parameters(heif_encoder *)
+     * }
+     */
+    public static MemorySegment heif_encoder_list_parameters$address() {
+        return heif_encoder_list_parameters.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * const struct heif_encoder_parameter *const *heif_encoder_list_parameters(struct heif_encoder *)
+     * const heif_encoder_parameter *const *heif_encoder_list_parameters(heif_encoder *)
      * }
      */
     public static MemorySegment heif_encoder_list_parameters(MemorySegment x0) {
@@ -6737,6 +12397,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_list_parameters", x0);
             }
             return (MemorySegment)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6748,15 +12410,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_parameter_get_name"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_parameter_get_name");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * const char *heif_encoder_parameter_get_name(const struct heif_encoder_parameter *)
+     * const char *heif_encoder_parameter_get_name(const heif_encoder_parameter *)
      * }
      */
     public static FunctionDescriptor heif_encoder_parameter_get_name$descriptor() {
@@ -6766,15 +12428,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * const char *heif_encoder_parameter_get_name(const struct heif_encoder_parameter *)
+     * const char *heif_encoder_parameter_get_name(const heif_encoder_parameter *)
      * }
      */
     public static MethodHandle heif_encoder_parameter_get_name$handle() {
         return heif_encoder_parameter_get_name.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_encoder_parameter_get_name(const heif_encoder_parameter *)
+     * }
+     */
+    public static MemorySegment heif_encoder_parameter_get_name$address() {
+        return heif_encoder_parameter_get_name.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * const char *heif_encoder_parameter_get_name(const struct heif_encoder_parameter *)
+     * const char *heif_encoder_parameter_get_name(const heif_encoder_parameter *)
      * }
      */
     public static MemorySegment heif_encoder_parameter_get_name(MemorySegment x0) {
@@ -6784,6 +12457,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_parameter_get_name", x0);
             }
             return (MemorySegment)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6822,15 +12497,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_parameter_get_type"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_parameter_get_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * enum heif_encoder_parameter_type heif_encoder_parameter_get_type(const struct heif_encoder_parameter *)
+     * enum heif_encoder_parameter_type heif_encoder_parameter_get_type(const heif_encoder_parameter *)
      * }
      */
     public static FunctionDescriptor heif_encoder_parameter_get_type$descriptor() {
@@ -6840,15 +12515,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * enum heif_encoder_parameter_type heif_encoder_parameter_get_type(const struct heif_encoder_parameter *)
+     * enum heif_encoder_parameter_type heif_encoder_parameter_get_type(const heif_encoder_parameter *)
      * }
      */
     public static MethodHandle heif_encoder_parameter_get_type$handle() {
         return heif_encoder_parameter_get_type.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * enum heif_encoder_parameter_type heif_encoder_parameter_get_type(const heif_encoder_parameter *)
+     * }
+     */
+    public static MemorySegment heif_encoder_parameter_get_type$address() {
+        return heif_encoder_parameter_get_type.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * enum heif_encoder_parameter_type heif_encoder_parameter_get_type(const struct heif_encoder_parameter *)
+     * enum heif_encoder_parameter_type heif_encoder_parameter_get_type(const heif_encoder_parameter *)
      * }
      */
     public static int heif_encoder_parameter_get_type(MemorySegment x0) {
@@ -6858,6 +12544,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_parameter_get_type", x0);
             }
             return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6872,15 +12560,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_parameter_get_valid_integer_range"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_parameter_get_valid_integer_range");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_get_valid_integer_range(const struct heif_encoder_parameter *, int *have_minimum_maximum, int *minimum, int *maximum)
+     * heif_error heif_encoder_parameter_get_valid_integer_range(const heif_encoder_parameter *, int *have_minimum_maximum, int *minimum, int *maximum)
      * }
      */
     public static FunctionDescriptor heif_encoder_parameter_get_valid_integer_range$descriptor() {
@@ -6890,15 +12578,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_get_valid_integer_range(const struct heif_encoder_parameter *, int *have_minimum_maximum, int *minimum, int *maximum)
+     * heif_error heif_encoder_parameter_get_valid_integer_range(const heif_encoder_parameter *, int *have_minimum_maximum, int *minimum, int *maximum)
      * }
      */
     public static MethodHandle heif_encoder_parameter_get_valid_integer_range$handle() {
         return heif_encoder_parameter_get_valid_integer_range.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_parameter_get_valid_integer_range(const heif_encoder_parameter *, int *have_minimum_maximum, int *minimum, int *maximum)
+     * }
+     */
+    public static MemorySegment heif_encoder_parameter_get_valid_integer_range$address() {
+        return heif_encoder_parameter_get_valid_integer_range.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_get_valid_integer_range(const struct heif_encoder_parameter *, int *have_minimum_maximum, int *minimum, int *maximum)
+     * heif_error heif_encoder_parameter_get_valid_integer_range(const heif_encoder_parameter *, int *have_minimum_maximum, int *minimum, int *maximum)
      * }
      */
     public static MemorySegment heif_encoder_parameter_get_valid_integer_range(SegmentAllocator allocator, MemorySegment x0, MemorySegment have_minimum_maximum, MemorySegment minimum, MemorySegment maximum) {
@@ -6908,6 +12607,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_parameter_get_valid_integer_range", allocator, x0, have_minimum_maximum, minimum, maximum);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, have_minimum_maximum, minimum, maximum);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6925,15 +12626,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_parameter_get_valid_integer_values"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_parameter_get_valid_integer_values");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_get_valid_integer_values(const struct heif_encoder_parameter *, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
+     * heif_error heif_encoder_parameter_get_valid_integer_values(const heif_encoder_parameter *, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
      * }
      */
     public static FunctionDescriptor heif_encoder_parameter_get_valid_integer_values$descriptor() {
@@ -6943,15 +12644,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_get_valid_integer_values(const struct heif_encoder_parameter *, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
+     * heif_error heif_encoder_parameter_get_valid_integer_values(const heif_encoder_parameter *, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
      * }
      */
     public static MethodHandle heif_encoder_parameter_get_valid_integer_values$handle() {
         return heif_encoder_parameter_get_valid_integer_values.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_parameter_get_valid_integer_values(const heif_encoder_parameter *, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
+     * }
+     */
+    public static MemorySegment heif_encoder_parameter_get_valid_integer_values$address() {
+        return heif_encoder_parameter_get_valid_integer_values.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_get_valid_integer_values(const struct heif_encoder_parameter *, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
+     * heif_error heif_encoder_parameter_get_valid_integer_values(const heif_encoder_parameter *, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
      * }
      */
     public static MemorySegment heif_encoder_parameter_get_valid_integer_values(SegmentAllocator allocator, MemorySegment x0, MemorySegment have_minimum, MemorySegment have_maximum, MemorySegment minimum, MemorySegment maximum, MemorySegment num_valid_values, MemorySegment out_integer_array) {
@@ -6961,6 +12673,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_parameter_get_valid_integer_values", allocator, x0, have_minimum, have_maximum, minimum, maximum, num_valid_values, out_integer_array);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, have_minimum, have_maximum, minimum, maximum, num_valid_values, out_integer_array);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -6973,15 +12687,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_parameter_get_valid_string_values"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_parameter_get_valid_string_values");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_get_valid_string_values(const struct heif_encoder_parameter *, const char *const **out_stringarray)
+     * heif_error heif_encoder_parameter_get_valid_string_values(const heif_encoder_parameter *, const char *const **out_stringarray)
      * }
      */
     public static FunctionDescriptor heif_encoder_parameter_get_valid_string_values$descriptor() {
@@ -6991,15 +12705,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_get_valid_string_values(const struct heif_encoder_parameter *, const char *const **out_stringarray)
+     * heif_error heif_encoder_parameter_get_valid_string_values(const heif_encoder_parameter *, const char *const **out_stringarray)
      * }
      */
     public static MethodHandle heif_encoder_parameter_get_valid_string_values$handle() {
         return heif_encoder_parameter_get_valid_string_values.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_parameter_get_valid_string_values(const heif_encoder_parameter *, const char *const **out_stringarray)
+     * }
+     */
+    public static MemorySegment heif_encoder_parameter_get_valid_string_values$address() {
+        return heif_encoder_parameter_get_valid_string_values.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_get_valid_string_values(const struct heif_encoder_parameter *, const char *const **out_stringarray)
+     * heif_error heif_encoder_parameter_get_valid_string_values(const heif_encoder_parameter *, const char *const **out_stringarray)
      * }
      */
     public static MemorySegment heif_encoder_parameter_get_valid_string_values(SegmentAllocator allocator, MemorySegment x0, MemorySegment out_stringarray) {
@@ -7009,6 +12734,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_parameter_get_valid_string_values", allocator, x0, out_stringarray);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, out_stringarray);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7022,15 +12749,15 @@ public class heif_h {
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_set_parameter_integer"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_set_parameter_integer");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter_integer(struct heif_encoder *, const char *parameter_name, int value)
+     * heif_error heif_encoder_set_parameter_integer(heif_encoder *, const char *parameter_name, int value)
      * }
      */
     public static FunctionDescriptor heif_encoder_set_parameter_integer$descriptor() {
@@ -7040,15 +12767,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter_integer(struct heif_encoder *, const char *parameter_name, int value)
+     * heif_error heif_encoder_set_parameter_integer(heif_encoder *, const char *parameter_name, int value)
      * }
      */
     public static MethodHandle heif_encoder_set_parameter_integer$handle() {
         return heif_encoder_set_parameter_integer.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_set_parameter_integer(heif_encoder *, const char *parameter_name, int value)
+     * }
+     */
+    public static MemorySegment heif_encoder_set_parameter_integer$address() {
+        return heif_encoder_set_parameter_integer.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter_integer(struct heif_encoder *, const char *parameter_name, int value)
+     * heif_error heif_encoder_set_parameter_integer(heif_encoder *, const char *parameter_name, int value)
      * }
      */
     public static MemorySegment heif_encoder_set_parameter_integer(SegmentAllocator allocator, MemorySegment x0, MemorySegment parameter_name, int value) {
@@ -7058,6 +12796,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_set_parameter_integer", allocator, x0, parameter_name, value);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, parameter_name, value);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7071,15 +12811,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_get_parameter_integer"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_get_parameter_integer");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter_integer(struct heif_encoder *, const char *parameter_name, int *value)
+     * heif_error heif_encoder_get_parameter_integer(heif_encoder *, const char *parameter_name, int *value)
      * }
      */
     public static FunctionDescriptor heif_encoder_get_parameter_integer$descriptor() {
@@ -7089,15 +12829,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter_integer(struct heif_encoder *, const char *parameter_name, int *value)
+     * heif_error heif_encoder_get_parameter_integer(heif_encoder *, const char *parameter_name, int *value)
      * }
      */
     public static MethodHandle heif_encoder_get_parameter_integer$handle() {
         return heif_encoder_get_parameter_integer.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_get_parameter_integer(heif_encoder *, const char *parameter_name, int *value)
+     * }
+     */
+    public static MemorySegment heif_encoder_get_parameter_integer$address() {
+        return heif_encoder_get_parameter_integer.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter_integer(struct heif_encoder *, const char *parameter_name, int *value)
+     * heif_error heif_encoder_get_parameter_integer(heif_encoder *, const char *parameter_name, int *value)
      * }
      */
     public static MemorySegment heif_encoder_get_parameter_integer(SegmentAllocator allocator, MemorySegment x0, MemorySegment parameter_name, MemorySegment value) {
@@ -7107,6 +12858,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_get_parameter_integer", allocator, x0, parameter_name, value);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, parameter_name, value);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7122,15 +12875,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_parameter_integer_valid_range"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_parameter_integer_valid_range");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_integer_valid_range(struct heif_encoder *, const char *parameter_name, int *have_minimum_maximum, int *minimum, int *maximum)
+     * heif_error heif_encoder_parameter_integer_valid_range(heif_encoder *, const char *parameter_name, int *have_minimum_maximum, int *minimum, int *maximum)
      * }
      */
     public static FunctionDescriptor heif_encoder_parameter_integer_valid_range$descriptor() {
@@ -7140,15 +12893,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_integer_valid_range(struct heif_encoder *, const char *parameter_name, int *have_minimum_maximum, int *minimum, int *maximum)
+     * heif_error heif_encoder_parameter_integer_valid_range(heif_encoder *, const char *parameter_name, int *have_minimum_maximum, int *minimum, int *maximum)
      * }
      */
     public static MethodHandle heif_encoder_parameter_integer_valid_range$handle() {
         return heif_encoder_parameter_integer_valid_range.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_parameter_integer_valid_range(heif_encoder *, const char *parameter_name, int *have_minimum_maximum, int *minimum, int *maximum)
+     * }
+     */
+    public static MemorySegment heif_encoder_parameter_integer_valid_range$address() {
+        return heif_encoder_parameter_integer_valid_range.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_integer_valid_range(struct heif_encoder *, const char *parameter_name, int *have_minimum_maximum, int *minimum, int *maximum)
+     * heif_error heif_encoder_parameter_integer_valid_range(heif_encoder *, const char *parameter_name, int *have_minimum_maximum, int *minimum, int *maximum)
      * }
      */
     public static MemorySegment heif_encoder_parameter_integer_valid_range(SegmentAllocator allocator, MemorySegment x0, MemorySegment parameter_name, MemorySegment have_minimum_maximum, MemorySegment minimum, MemorySegment maximum) {
@@ -7158,6 +12922,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_parameter_integer_valid_range", allocator, x0, parameter_name, have_minimum_maximum, minimum, maximum);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, parameter_name, have_minimum_maximum, minimum, maximum);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7171,15 +12937,15 @@ public class heif_h {
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_set_parameter_boolean"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_set_parameter_boolean");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter_boolean(struct heif_encoder *, const char *parameter_name, int value)
+     * heif_error heif_encoder_set_parameter_boolean(heif_encoder *, const char *parameter_name, int value)
      * }
      */
     public static FunctionDescriptor heif_encoder_set_parameter_boolean$descriptor() {
@@ -7189,15 +12955,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter_boolean(struct heif_encoder *, const char *parameter_name, int value)
+     * heif_error heif_encoder_set_parameter_boolean(heif_encoder *, const char *parameter_name, int value)
      * }
      */
     public static MethodHandle heif_encoder_set_parameter_boolean$handle() {
         return heif_encoder_set_parameter_boolean.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_set_parameter_boolean(heif_encoder *, const char *parameter_name, int value)
+     * }
+     */
+    public static MemorySegment heif_encoder_set_parameter_boolean$address() {
+        return heif_encoder_set_parameter_boolean.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter_boolean(struct heif_encoder *, const char *parameter_name, int value)
+     * heif_error heif_encoder_set_parameter_boolean(heif_encoder *, const char *parameter_name, int value)
      * }
      */
     public static MemorySegment heif_encoder_set_parameter_boolean(SegmentAllocator allocator, MemorySegment x0, MemorySegment parameter_name, int value) {
@@ -7207,6 +12984,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_set_parameter_boolean", allocator, x0, parameter_name, value);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, parameter_name, value);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7220,15 +12999,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_get_parameter_boolean"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_get_parameter_boolean");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter_boolean(struct heif_encoder *, const char *parameter_name, int *value)
+     * heif_error heif_encoder_get_parameter_boolean(heif_encoder *, const char *parameter_name, int *value)
      * }
      */
     public static FunctionDescriptor heif_encoder_get_parameter_boolean$descriptor() {
@@ -7238,15 +13017,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter_boolean(struct heif_encoder *, const char *parameter_name, int *value)
+     * heif_error heif_encoder_get_parameter_boolean(heif_encoder *, const char *parameter_name, int *value)
      * }
      */
     public static MethodHandle heif_encoder_get_parameter_boolean$handle() {
         return heif_encoder_get_parameter_boolean.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_get_parameter_boolean(heif_encoder *, const char *parameter_name, int *value)
+     * }
+     */
+    public static MemorySegment heif_encoder_get_parameter_boolean$address() {
+        return heif_encoder_get_parameter_boolean.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter_boolean(struct heif_encoder *, const char *parameter_name, int *value)
+     * heif_error heif_encoder_get_parameter_boolean(heif_encoder *, const char *parameter_name, int *value)
      * }
      */
     public static MemorySegment heif_encoder_get_parameter_boolean(SegmentAllocator allocator, MemorySegment x0, MemorySegment parameter_name, MemorySegment value) {
@@ -7256,6 +13046,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_get_parameter_boolean", allocator, x0, parameter_name, value);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, parameter_name, value);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7269,15 +13061,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_set_parameter_string"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_set_parameter_string");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter_string(struct heif_encoder *, const char *parameter_name, const char *value)
+     * heif_error heif_encoder_set_parameter_string(heif_encoder *, const char *parameter_name, const char *value)
      * }
      */
     public static FunctionDescriptor heif_encoder_set_parameter_string$descriptor() {
@@ -7287,15 +13079,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter_string(struct heif_encoder *, const char *parameter_name, const char *value)
+     * heif_error heif_encoder_set_parameter_string(heif_encoder *, const char *parameter_name, const char *value)
      * }
      */
     public static MethodHandle heif_encoder_set_parameter_string$handle() {
         return heif_encoder_set_parameter_string.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_set_parameter_string(heif_encoder *, const char *parameter_name, const char *value)
+     * }
+     */
+    public static MemorySegment heif_encoder_set_parameter_string$address() {
+        return heif_encoder_set_parameter_string.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter_string(struct heif_encoder *, const char *parameter_name, const char *value)
+     * heif_error heif_encoder_set_parameter_string(heif_encoder *, const char *parameter_name, const char *value)
      * }
      */
     public static MemorySegment heif_encoder_set_parameter_string(SegmentAllocator allocator, MemorySegment x0, MemorySegment parameter_name, MemorySegment value) {
@@ -7305,6 +13108,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_set_parameter_string", allocator, x0, parameter_name, value);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, parameter_name, value);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7319,15 +13124,15 @@ public class heif_h {
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_get_parameter_string"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_get_parameter_string");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter_string(struct heif_encoder *, const char *parameter_name, char *value, int value_size)
+     * heif_error heif_encoder_get_parameter_string(heif_encoder *, const char *parameter_name, char *value, int value_size)
      * }
      */
     public static FunctionDescriptor heif_encoder_get_parameter_string$descriptor() {
@@ -7337,15 +13142,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter_string(struct heif_encoder *, const char *parameter_name, char *value, int value_size)
+     * heif_error heif_encoder_get_parameter_string(heif_encoder *, const char *parameter_name, char *value, int value_size)
      * }
      */
     public static MethodHandle heif_encoder_get_parameter_string$handle() {
         return heif_encoder_get_parameter_string.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_get_parameter_string(heif_encoder *, const char *parameter_name, char *value, int value_size)
+     * }
+     */
+    public static MemorySegment heif_encoder_get_parameter_string$address() {
+        return heif_encoder_get_parameter_string.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter_string(struct heif_encoder *, const char *parameter_name, char *value, int value_size)
+     * heif_error heif_encoder_get_parameter_string(heif_encoder *, const char *parameter_name, char *value, int value_size)
      * }
      */
     public static MemorySegment heif_encoder_get_parameter_string(SegmentAllocator allocator, MemorySegment x0, MemorySegment parameter_name, MemorySegment value, int value_size) {
@@ -7355,6 +13171,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_get_parameter_string", allocator, x0, parameter_name, value, value_size);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, parameter_name, value, value_size);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7368,15 +13186,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_parameter_string_valid_values"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_parameter_string_valid_values");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_string_valid_values(struct heif_encoder *, const char *parameter_name, const char *const **out_stringarray)
+     * heif_error heif_encoder_parameter_string_valid_values(heif_encoder *, const char *parameter_name, const char *const **out_stringarray)
      * }
      */
     public static FunctionDescriptor heif_encoder_parameter_string_valid_values$descriptor() {
@@ -7386,15 +13204,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_string_valid_values(struct heif_encoder *, const char *parameter_name, const char *const **out_stringarray)
+     * heif_error heif_encoder_parameter_string_valid_values(heif_encoder *, const char *parameter_name, const char *const **out_stringarray)
      * }
      */
     public static MethodHandle heif_encoder_parameter_string_valid_values$handle() {
         return heif_encoder_parameter_string_valid_values.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_parameter_string_valid_values(heif_encoder *, const char *parameter_name, const char *const **out_stringarray)
+     * }
+     */
+    public static MemorySegment heif_encoder_parameter_string_valid_values$address() {
+        return heif_encoder_parameter_string_valid_values.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_string_valid_values(struct heif_encoder *, const char *parameter_name, const char *const **out_stringarray)
+     * heif_error heif_encoder_parameter_string_valid_values(heif_encoder *, const char *parameter_name, const char *const **out_stringarray)
      * }
      */
     public static MemorySegment heif_encoder_parameter_string_valid_values(SegmentAllocator allocator, MemorySegment x0, MemorySegment parameter_name, MemorySegment out_stringarray) {
@@ -7404,6 +13233,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_parameter_string_valid_values", allocator, x0, parameter_name, out_stringarray);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, parameter_name, out_stringarray);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7422,15 +13253,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_parameter_integer_valid_values"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_parameter_integer_valid_values");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_integer_valid_values(struct heif_encoder *, const char *parameter_name, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
+     * heif_error heif_encoder_parameter_integer_valid_values(heif_encoder *, const char *parameter_name, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
      * }
      */
     public static FunctionDescriptor heif_encoder_parameter_integer_valid_values$descriptor() {
@@ -7440,15 +13271,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_integer_valid_values(struct heif_encoder *, const char *parameter_name, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
+     * heif_error heif_encoder_parameter_integer_valid_values(heif_encoder *, const char *parameter_name, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
      * }
      */
     public static MethodHandle heif_encoder_parameter_integer_valid_values$handle() {
         return heif_encoder_parameter_integer_valid_values.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_parameter_integer_valid_values(heif_encoder *, const char *parameter_name, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
+     * }
+     */
+    public static MemorySegment heif_encoder_parameter_integer_valid_values$address() {
+        return heif_encoder_parameter_integer_valid_values.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_parameter_integer_valid_values(struct heif_encoder *, const char *parameter_name, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
+     * heif_error heif_encoder_parameter_integer_valid_values(heif_encoder *, const char *parameter_name, int *have_minimum, int *have_maximum, int *minimum, int *maximum, int *num_valid_values, const int **out_integer_array)
      * }
      */
     public static MemorySegment heif_encoder_parameter_integer_valid_values(SegmentAllocator allocator, MemorySegment x0, MemorySegment parameter_name, MemorySegment have_minimum, MemorySegment have_maximum, MemorySegment minimum, MemorySegment maximum, MemorySegment num_valid_values, MemorySegment out_integer_array) {
@@ -7458,6 +13300,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_parameter_integer_valid_values", allocator, x0, parameter_name, have_minimum, have_maximum, minimum, maximum, num_valid_values, out_integer_array);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, parameter_name, have_minimum, have_maximum, minimum, maximum, num_valid_values, out_integer_array);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7471,15 +13315,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_set_parameter"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_set_parameter");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter(struct heif_encoder *, const char *parameter_name, const char *value)
+     * heif_error heif_encoder_set_parameter(heif_encoder *, const char *parameter_name, const char *value)
      * }
      */
     public static FunctionDescriptor heif_encoder_set_parameter$descriptor() {
@@ -7489,15 +13333,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter(struct heif_encoder *, const char *parameter_name, const char *value)
+     * heif_error heif_encoder_set_parameter(heif_encoder *, const char *parameter_name, const char *value)
      * }
      */
     public static MethodHandle heif_encoder_set_parameter$handle() {
         return heif_encoder_set_parameter.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_set_parameter(heif_encoder *, const char *parameter_name, const char *value)
+     * }
+     */
+    public static MemorySegment heif_encoder_set_parameter$address() {
+        return heif_encoder_set_parameter.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_set_parameter(struct heif_encoder *, const char *parameter_name, const char *value)
+     * heif_error heif_encoder_set_parameter(heif_encoder *, const char *parameter_name, const char *value)
      * }
      */
     public static MemorySegment heif_encoder_set_parameter(SegmentAllocator allocator, MemorySegment x0, MemorySegment parameter_name, MemorySegment value) {
@@ -7507,6 +13362,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_set_parameter", allocator, x0, parameter_name, value);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, parameter_name, value);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7521,15 +13378,15 @@ public class heif_h {
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_get_parameter"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_get_parameter");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter(struct heif_encoder *, const char *parameter_name, char *value_ptr, int value_size)
+     * heif_error heif_encoder_get_parameter(heif_encoder *, const char *parameter_name, char *value_ptr, int value_size)
      * }
      */
     public static FunctionDescriptor heif_encoder_get_parameter$descriptor() {
@@ -7539,15 +13396,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter(struct heif_encoder *, const char *parameter_name, char *value_ptr, int value_size)
+     * heif_error heif_encoder_get_parameter(heif_encoder *, const char *parameter_name, char *value_ptr, int value_size)
      * }
      */
     public static MethodHandle heif_encoder_get_parameter$handle() {
         return heif_encoder_get_parameter.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_encoder_get_parameter(heif_encoder *, const char *parameter_name, char *value_ptr, int value_size)
+     * }
+     */
+    public static MemorySegment heif_encoder_get_parameter$address() {
+        return heif_encoder_get_parameter.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_encoder_get_parameter(struct heif_encoder *, const char *parameter_name, char *value_ptr, int value_size)
+     * heif_error heif_encoder_get_parameter(heif_encoder *, const char *parameter_name, char *value_ptr, int value_size)
      * }
      */
     public static MemorySegment heif_encoder_get_parameter(SegmentAllocator allocator, MemorySegment x0, MemorySegment parameter_name, MemorySegment value_ptr, int value_size) {
@@ -7557,6 +13425,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_get_parameter", allocator, x0, parameter_name, value_ptr, value_size);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, parameter_name, value_ptr, value_size);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7569,15 +13439,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_has_default"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_has_default");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_encoder_has_default(struct heif_encoder *, const char *parameter_name)
+     * int heif_encoder_has_default(heif_encoder *, const char *parameter_name)
      * }
      */
     public static FunctionDescriptor heif_encoder_has_default$descriptor() {
@@ -7587,15 +13457,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_encoder_has_default(struct heif_encoder *, const char *parameter_name)
+     * int heif_encoder_has_default(heif_encoder *, const char *parameter_name)
      * }
      */
     public static MethodHandle heif_encoder_has_default$handle() {
         return heif_encoder_has_default.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_encoder_has_default(heif_encoder *, const char *parameter_name)
+     * }
+     */
+    public static MemorySegment heif_encoder_has_default$address() {
+        return heif_encoder_has_default.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_encoder_has_default(struct heif_encoder *, const char *parameter_name)
+     * int heif_encoder_has_default(heif_encoder *, const char *parameter_name)
      * }
      */
     public static int heif_encoder_has_default(MemorySegment x0, MemorySegment parameter_name) {
@@ -7605,71 +13486,261 @@ public class heif_h {
                 traceDowncall("heif_encoder_has_default", x0, parameter_name);
             }
             return (int)mh$.invokeExact(x0, parameter_name);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    private static final int heif_orientation_normal = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_orientation.heif_orientation_normal = 1
+     * }
+     */
+    public static int heif_orientation_normal() {
+        return heif_orientation_normal;
+    }
+    private static final int heif_orientation_flip_horizontally = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_orientation.heif_orientation_flip_horizontally = 2
+     * }
+     */
+    public static int heif_orientation_flip_horizontally() {
+        return heif_orientation_flip_horizontally;
+    }
+    private static final int heif_orientation_rotate_180 = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_orientation.heif_orientation_rotate_180 = 3
+     * }
+     */
+    public static int heif_orientation_rotate_180() {
+        return heif_orientation_rotate_180;
+    }
+    private static final int heif_orientation_flip_vertically = (int)4L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_orientation.heif_orientation_flip_vertically = 4
+     * }
+     */
+    public static int heif_orientation_flip_vertically() {
+        return heif_orientation_flip_vertically;
+    }
+    private static final int heif_orientation_rotate_90_cw_then_flip_horizontally = (int)5L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_orientation.heif_orientation_rotate_90_cw_then_flip_horizontally = 5
+     * }
+     */
+    public static int heif_orientation_rotate_90_cw_then_flip_horizontally() {
+        return heif_orientation_rotate_90_cw_then_flip_horizontally;
+    }
+    private static final int heif_orientation_rotate_90_cw = (int)6L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_orientation.heif_orientation_rotate_90_cw = 6
+     * }
+     */
+    public static int heif_orientation_rotate_90_cw() {
+        return heif_orientation_rotate_90_cw;
+    }
+    private static final int heif_orientation_rotate_90_cw_then_flip_vertically = (int)7L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_orientation.heif_orientation_rotate_90_cw_then_flip_vertically = 7
+     * }
+     */
+    public static int heif_orientation_rotate_90_cw_then_flip_vertically() {
+        return heif_orientation_rotate_90_cw_then_flip_vertically;
+    }
+    private static final int heif_orientation_rotate_270_cw = (int)8L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_orientation.heif_orientation_rotate_270_cw = 8
+     * }
+     */
+    public static int heif_orientation_rotate_270_cw() {
+        return heif_orientation_rotate_270_cw;
+    }
+
+    private static class heif_orientation_concat {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_orientation_concat");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_orientation heif_orientation_concat(heif_orientation first, heif_orientation second)
+     * }
+     */
+    public static FunctionDescriptor heif_orientation_concat$descriptor() {
+        return heif_orientation_concat.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_orientation heif_orientation_concat(heif_orientation first, heif_orientation second)
+     * }
+     */
+    public static MethodHandle heif_orientation_concat$handle() {
+        return heif_orientation_concat.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_orientation heif_orientation_concat(heif_orientation first, heif_orientation second)
+     * }
+     */
+    public static MemorySegment heif_orientation_concat$address() {
+        return heif_orientation_concat.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_orientation heif_orientation_concat(heif_orientation first, heif_orientation second)
+     * }
+     */
+    public static int heif_orientation_concat(int first, int second) {
+        var mh$ = heif_orientation_concat.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_orientation_concat", first, second);
+            }
+            return (int)mh$.invokeExact(first, second);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
+    private static class heif_encoding_options_alloc {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoding_options_alloc");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
     /**
-     * Variadic invoker class for:
+     * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_encoding_options *heif_encoding_options_alloc()
+     * heif_encoding_options *heif_encoding_options_alloc()
      * }
      */
-    public static class heif_encoding_options_alloc {
-        private static final FunctionDescriptor BASE_DESC = FunctionDescriptor.of(
-                heif_h.C_POINTER        );
-        private static final MemorySegment ADDR = heif_h.findOrThrow("heif_encoding_options_alloc");
+    public static FunctionDescriptor heif_encoding_options_alloc$descriptor() {
+        return heif_encoding_options_alloc.DESC;
+    }
 
-        private final MethodHandle handle;
-        private final FunctionDescriptor descriptor;
-        private final MethodHandle spreader;
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_encoding_options *heif_encoding_options_alloc()
+     * }
+     */
+    public static MethodHandle heif_encoding_options_alloc$handle() {
+        return heif_encoding_options_alloc.HANDLE;
+    }
 
-        private heif_encoding_options_alloc(MethodHandle handle, FunctionDescriptor descriptor, MethodHandle spreader) {
-            this.handle = handle;
-            this.descriptor = descriptor;
-            this.spreader = spreader;
-        }
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_encoding_options *heif_encoding_options_alloc()
+     * }
+     */
+    public static MemorySegment heif_encoding_options_alloc$address() {
+        return heif_encoding_options_alloc.ADDR;
+    }
 
-        /**
-         * Variadic invoker factory for:
-         * {@snippet lang=c :
-         * struct heif_encoding_options *heif_encoding_options_alloc()
-         * }
-         */
-        public static heif_encoding_options_alloc makeInvoker(MemoryLayout... layouts) {
-            FunctionDescriptor desc$ = BASE_DESC.appendArgumentLayouts(layouts);
-            Linker.Option fva$ = Linker.Option.firstVariadicArg(BASE_DESC.argumentLayouts().size());
-            var mh$ = Linker.nativeLinker().downcallHandle(ADDR, desc$, fva$);
-            var spreader$ = mh$.asSpreader(Object[].class, layouts.length);
-            return new heif_encoding_options_alloc(mh$, desc$, spreader$);
-        }
-
-        /**
-         * {@return the specialized method handle}
-         */
-        public MethodHandle handle() {
-            return handle;
-        }
-
-        /**
-         * {@return the specialized descriptor}
-         */
-        public FunctionDescriptor descriptor() {
-            return descriptor;
-        }
-
-        public MemorySegment apply(Object... x0) {
-            try {
-                if (TRACE_DOWNCALLS) {
-                    traceDowncall("heif_encoding_options_alloc", x0);
-                }
-                return (MemorySegment)spreader.invokeExact(x0);
-            } catch(IllegalArgumentException | ClassCastException ex$)  {
-                throw ex$; // rethrow IAE from passing wrong number/type of args
-            } catch (Throwable ex$) {
-               throw new AssertionError("should not reach here", ex$);
+    /**
+     * {@snippet lang=c :
+     * heif_encoding_options *heif_encoding_options_alloc()
+     * }
+     */
+    public static MemorySegment heif_encoding_options_alloc() {
+        var mh$ = heif_encoding_options_alloc.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_encoding_options_alloc");
             }
+            return (MemorySegment)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_encoding_options_copy {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoding_options_copy");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_encoding_options_copy(heif_encoding_options *dst, const heif_encoding_options *src)
+     * }
+     */
+    public static FunctionDescriptor heif_encoding_options_copy$descriptor() {
+        return heif_encoding_options_copy.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_encoding_options_copy(heif_encoding_options *dst, const heif_encoding_options *src)
+     * }
+     */
+    public static MethodHandle heif_encoding_options_copy$handle() {
+        return heif_encoding_options_copy.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_encoding_options_copy(heif_encoding_options *dst, const heif_encoding_options *src)
+     * }
+     */
+    public static MemorySegment heif_encoding_options_copy$address() {
+        return heif_encoding_options_copy.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_encoding_options_copy(heif_encoding_options *dst, const heif_encoding_options *src)
+     * }
+     */
+    public static void heif_encoding_options_copy(MemorySegment dst, MemorySegment src) {
+        var mh$ = heif_encoding_options_copy.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_encoding_options_copy", dst, src);
+            }
+            mh$.invokeExact(dst, src);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
         }
     }
 
@@ -7678,15 +13749,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoding_options_free"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoding_options_free");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_encoding_options_free(struct heif_encoding_options *)
+     * void heif_encoding_options_free(heif_encoding_options *)
      * }
      */
     public static FunctionDescriptor heif_encoding_options_free$descriptor() {
@@ -7696,15 +13767,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_encoding_options_free(struct heif_encoding_options *)
+     * void heif_encoding_options_free(heif_encoding_options *)
      * }
      */
     public static MethodHandle heif_encoding_options_free$handle() {
         return heif_encoding_options_free.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_encoding_options_free(heif_encoding_options *)
+     * }
+     */
+    public static MemorySegment heif_encoding_options_free$address() {
+        return heif_encoding_options_free.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_encoding_options_free(struct heif_encoding_options *)
+     * void heif_encoding_options_free(heif_encoding_options *)
      * }
      */
     public static void heif_encoding_options_free(MemorySegment x0) {
@@ -7714,6 +13796,8 @@ public class heif_h {
                 traceDowncall("heif_encoding_options_free", x0);
             }
             mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7729,15 +13813,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_encode_image"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_encode_image");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_encode_image(struct heif_context *, const struct heif_image *image, struct heif_encoder *encoder, const struct heif_encoding_options *options, struct heif_image_handle **out_image_handle)
+     * heif_error heif_context_encode_image(heif_context *, const heif_image *image, heif_encoder *encoder, const heif_encoding_options *options, heif_image_handle **out_image_handle)
      * }
      */
     public static FunctionDescriptor heif_context_encode_image$descriptor() {
@@ -7747,15 +13831,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_encode_image(struct heif_context *, const struct heif_image *image, struct heif_encoder *encoder, const struct heif_encoding_options *options, struct heif_image_handle **out_image_handle)
+     * heif_error heif_context_encode_image(heif_context *, const heif_image *image, heif_encoder *encoder, const heif_encoding_options *options, heif_image_handle **out_image_handle)
      * }
      */
     public static MethodHandle heif_context_encode_image$handle() {
         return heif_context_encode_image.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_encode_image(heif_context *, const heif_image *image, heif_encoder *encoder, const heif_encoding_options *options, heif_image_handle **out_image_handle)
+     * }
+     */
+    public static MemorySegment heif_context_encode_image$address() {
+        return heif_context_encode_image.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_context_encode_image(struct heif_context *, const struct heif_image *image, struct heif_encoder *encoder, const struct heif_encoding_options *options, struct heif_image_handle **out_image_handle)
+     * heif_error heif_context_encode_image(heif_context *, const heif_image *image, heif_encoder *encoder, const heif_encoding_options *options, heif_image_handle **out_image_handle)
      * }
      */
     public static MemorySegment heif_context_encode_image(SegmentAllocator allocator, MemorySegment x0, MemorySegment image, MemorySegment encoder, MemorySegment options, MemorySegment out_image_handle) {
@@ -7765,6 +13860,75 @@ public class heif_h {
                 traceDowncall("heif_context_encode_image", allocator, x0, image, encoder, options, out_image_handle);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, image, encoder, options, out_image_handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_add_overlay_image {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_SHORT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_add_overlay_image");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_overlay_image(heif_context *ctx, uint32_t image_width, uint32_t image_height, uint16_t nImages, const heif_item_id *image_ids, int32_t *offsets, const uint16_t background_rgba[4], heif_image_handle **out_iovl_image_handle)
+     * }
+     */
+    public static FunctionDescriptor heif_context_add_overlay_image$descriptor() {
+        return heif_context_add_overlay_image.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_overlay_image(heif_context *ctx, uint32_t image_width, uint32_t image_height, uint16_t nImages, const heif_item_id *image_ids, int32_t *offsets, const uint16_t background_rgba[4], heif_image_handle **out_iovl_image_handle)
+     * }
+     */
+    public static MethodHandle heif_context_add_overlay_image$handle() {
+        return heif_context_add_overlay_image.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_overlay_image(heif_context *ctx, uint32_t image_width, uint32_t image_height, uint16_t nImages, const heif_item_id *image_ids, int32_t *offsets, const uint16_t background_rgba[4], heif_image_handle **out_iovl_image_handle)
+     * }
+     */
+    public static MemorySegment heif_context_add_overlay_image$address() {
+        return heif_context_add_overlay_image.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_add_overlay_image(heif_context *ctx, uint32_t image_width, uint32_t image_height, uint16_t nImages, const heif_item_id *image_ids, int32_t *offsets, const uint16_t background_rgba[4], heif_image_handle **out_iovl_image_handle)
+     * }
+     */
+    public static MemorySegment heif_context_add_overlay_image(SegmentAllocator allocator, MemorySegment ctx, int image_width, int image_height, short nImages, MemorySegment image_ids, MemorySegment offsets, MemorySegment background_rgba, MemorySegment out_iovl_image_handle) {
+        var mh$ = heif_context_add_overlay_image.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_add_overlay_image", allocator, ctx, image_width, image_height, nImages, image_ids, offsets, background_rgba, out_iovl_image_handle);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, ctx, image_width, image_height, nImages, image_ids, offsets, background_rgba, out_iovl_image_handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -7777,15 +13941,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_set_primary_image"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_set_primary_image");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_set_primary_image(struct heif_context *, struct heif_image_handle *image_handle)
+     * heif_error heif_context_set_primary_image(heif_context *, heif_image_handle *image_handle)
      * }
      */
     public static FunctionDescriptor heif_context_set_primary_image$descriptor() {
@@ -7795,15 +13959,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_context_set_primary_image(struct heif_context *, struct heif_image_handle *image_handle)
+     * heif_error heif_context_set_primary_image(heif_context *, heif_image_handle *image_handle)
      * }
      */
     public static MethodHandle heif_context_set_primary_image$handle() {
         return heif_context_set_primary_image.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_set_primary_image(heif_context *, heif_image_handle *image_handle)
+     * }
+     */
+    public static MemorySegment heif_context_set_primary_image$address() {
+        return heif_context_set_primary_image.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_context_set_primary_image(struct heif_context *, struct heif_image_handle *image_handle)
+     * heif_error heif_context_set_primary_image(heif_context *, heif_image_handle *image_handle)
      * }
      */
     public static MemorySegment heif_context_set_primary_image(SegmentAllocator allocator, MemorySegment x0, MemorySegment image_handle) {
@@ -7813,598 +13988,188 @@ public class heif_h {
                 traceDowncall("heif_context_set_primary_image", allocator, x0, image_handle);
             }
             return (MemorySegment)mh$.invokeExact(allocator, x0, image_handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_context_encode_thumbnail {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_encode_thumbnail"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_encode_thumbnail(struct heif_context *, const struct heif_image *image, const struct heif_image_handle *master_image_handle, struct heif_encoder *encoder, const struct heif_encoding_options *options, int bbox_size, struct heif_image_handle **out_thumb_image_handle)
-     * }
-     */
-    public static FunctionDescriptor heif_context_encode_thumbnail$descriptor() {
-        return heif_context_encode_thumbnail.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_encode_thumbnail(struct heif_context *, const struct heif_image *image, const struct heif_image_handle *master_image_handle, struct heif_encoder *encoder, const struct heif_encoding_options *options, int bbox_size, struct heif_image_handle **out_thumb_image_handle)
-     * }
-     */
-    public static MethodHandle heif_context_encode_thumbnail$handle() {
-        return heif_context_encode_thumbnail.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_context_encode_thumbnail(struct heif_context *, const struct heif_image *image, const struct heif_image_handle *master_image_handle, struct heif_encoder *encoder, const struct heif_encoding_options *options, int bbox_size, struct heif_image_handle **out_thumb_image_handle)
-     * }
-     */
-    public static MemorySegment heif_context_encode_thumbnail(SegmentAllocator allocator, MemorySegment x0, MemorySegment image, MemorySegment master_image_handle, MemorySegment encoder, MemorySegment options, int bbox_size, MemorySegment out_thumb_image_handle) {
-        var mh$ = heif_context_encode_thumbnail.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_encode_thumbnail", allocator, x0, image, master_image_handle, encoder, options, bbox_size, out_thumb_image_handle);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, x0, image, master_image_handle, encoder, options, bbox_size, out_thumb_image_handle);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_context_assign_thumbnail {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_assign_thumbnail"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_assign_thumbnail(struct heif_context *, const struct heif_image_handle *master_image, const struct heif_image_handle *thumbnail_image)
-     * }
-     */
-    public static FunctionDescriptor heif_context_assign_thumbnail$descriptor() {
-        return heif_context_assign_thumbnail.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_assign_thumbnail(struct heif_context *, const struct heif_image_handle *master_image, const struct heif_image_handle *thumbnail_image)
-     * }
-     */
-    public static MethodHandle heif_context_assign_thumbnail$handle() {
-        return heif_context_assign_thumbnail.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_context_assign_thumbnail(struct heif_context *, const struct heif_image_handle *master_image, const struct heif_image_handle *thumbnail_image)
-     * }
-     */
-    public static MemorySegment heif_context_assign_thumbnail(SegmentAllocator allocator, MemorySegment x0, MemorySegment master_image, MemorySegment thumbnail_image) {
-        var mh$ = heif_context_assign_thumbnail.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_assign_thumbnail", allocator, x0, master_image, thumbnail_image);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, x0, master_image, thumbnail_image);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_context_add_exif_metadata {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_add_exif_metadata"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_add_exif_metadata(struct heif_context *, const struct heif_image_handle *image_handle, const void *data, int size)
-     * }
-     */
-    public static FunctionDescriptor heif_context_add_exif_metadata$descriptor() {
-        return heif_context_add_exif_metadata.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_add_exif_metadata(struct heif_context *, const struct heif_image_handle *image_handle, const void *data, int size)
-     * }
-     */
-    public static MethodHandle heif_context_add_exif_metadata$handle() {
-        return heif_context_add_exif_metadata.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_context_add_exif_metadata(struct heif_context *, const struct heif_image_handle *image_handle, const void *data, int size)
-     * }
-     */
-    public static MemorySegment heif_context_add_exif_metadata(SegmentAllocator allocator, MemorySegment x0, MemorySegment image_handle, MemorySegment data, int size) {
-        var mh$ = heif_context_add_exif_metadata.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_add_exif_metadata", allocator, x0, image_handle, data, size);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, x0, image_handle, data, size);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_context_add_XMP_metadata {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_add_XMP_metadata"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_add_XMP_metadata(struct heif_context *, const struct heif_image_handle *image_handle, const void *data, int size)
-     * }
-     */
-    public static FunctionDescriptor heif_context_add_XMP_metadata$descriptor() {
-        return heif_context_add_XMP_metadata.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_add_XMP_metadata(struct heif_context *, const struct heif_image_handle *image_handle, const void *data, int size)
-     * }
-     */
-    public static MethodHandle heif_context_add_XMP_metadata$handle() {
-        return heif_context_add_XMP_metadata.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_context_add_XMP_metadata(struct heif_context *, const struct heif_image_handle *image_handle, const void *data, int size)
-     * }
-     */
-    public static MemorySegment heif_context_add_XMP_metadata(SegmentAllocator allocator, MemorySegment x0, MemorySegment image_handle, MemorySegment data, int size) {
-        var mh$ = heif_context_add_XMP_metadata.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_add_XMP_metadata", allocator, x0, image_handle, data, size);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, x0, image_handle, data, size);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_context_add_generic_metadata {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_POINTER,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_context_add_generic_metadata"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_add_generic_metadata(struct heif_context *ctx, const struct heif_image_handle *image_handle, const void *data, int size, const char *item_type, const char *content_type)
-     * }
-     */
-    public static FunctionDescriptor heif_context_add_generic_metadata$descriptor() {
-        return heif_context_add_generic_metadata.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_context_add_generic_metadata(struct heif_context *ctx, const struct heif_image_handle *image_handle, const void *data, int size, const char *item_type, const char *content_type)
-     * }
-     */
-    public static MethodHandle heif_context_add_generic_metadata$handle() {
-        return heif_context_add_generic_metadata.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_context_add_generic_metadata(struct heif_context *ctx, const struct heif_image_handle *image_handle, const void *data, int size, const char *item_type, const char *content_type)
-     * }
-     */
-    public static MemorySegment heif_context_add_generic_metadata(SegmentAllocator allocator, MemorySegment ctx, MemorySegment image_handle, MemorySegment data, int size, MemorySegment item_type, MemorySegment content_type) {
-        var mh$ = heif_context_add_generic_metadata.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_context_add_generic_metadata", allocator, ctx, image_handle, data, size, item_type, content_type);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, ctx, image_handle, data, size, item_type, content_type);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_create {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_INT,
-            heif_h.C_INT,
-            heif_h.C_INT,
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_create"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_create(int width, int height, enum heif_colorspace colorspace, enum heif_chroma chroma, struct heif_image **out_image)
-     * }
-     */
-    public static FunctionDescriptor heif_image_create$descriptor() {
-        return heif_image_create.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_create(int width, int height, enum heif_colorspace colorspace, enum heif_chroma chroma, struct heif_image **out_image)
-     * }
-     */
-    public static MethodHandle heif_image_create$handle() {
-        return heif_image_create.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_image_create(int width, int height, enum heif_colorspace colorspace, enum heif_chroma chroma, struct heif_image **out_image)
-     * }
-     */
-    public static MemorySegment heif_image_create(SegmentAllocator allocator, int width, int height, int colorspace, int chroma, MemorySegment out_image) {
-        var mh$ = heif_image_create.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_create", allocator, width, height, colorspace, chroma, out_image);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, width, height, colorspace, chroma, out_image);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_add_plane {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER,
-            heif_h.C_INT,
-            heif_h.C_INT,
-            heif_h.C_INT,
-            heif_h.C_INT
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_add_plane"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_add_plane(struct heif_image *image, enum heif_channel channel, int width, int height, int bit_depth)
-     * }
-     */
-    public static FunctionDescriptor heif_image_add_plane$descriptor() {
-        return heif_image_add_plane.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_image_add_plane(struct heif_image *image, enum heif_channel channel, int width, int height, int bit_depth)
-     * }
-     */
-    public static MethodHandle heif_image_add_plane$handle() {
-        return heif_image_add_plane.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_image_add_plane(struct heif_image *image, enum heif_channel channel, int width, int height, int bit_depth)
-     * }
-     */
-    public static MemorySegment heif_image_add_plane(SegmentAllocator allocator, MemorySegment image, int channel, int width, int height, int bit_depth) {
-        var mh$ = heif_image_add_plane.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_add_plane", allocator, image, channel, width, height, bit_depth);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, image, channel, width, height, bit_depth);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_image_set_premultiplied_alpha {
+    private static class heif_context_set_major_brand {
         public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
             heif_h.C_POINTER,
             heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_set_premultiplied_alpha"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_set_major_brand");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * void heif_image_set_premultiplied_alpha(struct heif_image *image, int is_premultiplied_alpha)
+     * void heif_context_set_major_brand(heif_context *ctx, heif_brand2 major_brand)
      * }
      */
-    public static FunctionDescriptor heif_image_set_premultiplied_alpha$descriptor() {
-        return heif_image_set_premultiplied_alpha.DESC;
+    public static FunctionDescriptor heif_context_set_major_brand$descriptor() {
+        return heif_context_set_major_brand.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * void heif_image_set_premultiplied_alpha(struct heif_image *image, int is_premultiplied_alpha)
+     * void heif_context_set_major_brand(heif_context *ctx, heif_brand2 major_brand)
      * }
      */
-    public static MethodHandle heif_image_set_premultiplied_alpha$handle() {
-        return heif_image_set_premultiplied_alpha.HANDLE;
+    public static MethodHandle heif_context_set_major_brand$handle() {
+        return heif_context_set_major_brand.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_context_set_major_brand(heif_context *ctx, heif_brand2 major_brand)
+     * }
+     */
+    public static MemorySegment heif_context_set_major_brand$address() {
+        return heif_context_set_major_brand.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * void heif_image_set_premultiplied_alpha(struct heif_image *image, int is_premultiplied_alpha)
+     * void heif_context_set_major_brand(heif_context *ctx, heif_brand2 major_brand)
      * }
      */
-    public static void heif_image_set_premultiplied_alpha(MemorySegment image, int is_premultiplied_alpha) {
-        var mh$ = heif_image_set_premultiplied_alpha.HANDLE;
+    public static void heif_context_set_major_brand(MemorySegment ctx, int major_brand) {
+        var mh$ = heif_context_set_major_brand.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_set_premultiplied_alpha", image, is_premultiplied_alpha);
+                traceDowncall("heif_context_set_major_brand", ctx, major_brand);
             }
-            mh$.invokeExact(image, is_premultiplied_alpha);
+            mh$.invokeExact(ctx, major_brand);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_image_is_premultiplied_alpha {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_h.C_INT,
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_image_is_premultiplied_alpha"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * int heif_image_is_premultiplied_alpha(struct heif_image *image)
-     * }
-     */
-    public static FunctionDescriptor heif_image_is_premultiplied_alpha$descriptor() {
-        return heif_image_is_premultiplied_alpha.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * int heif_image_is_premultiplied_alpha(struct heif_image *image)
-     * }
-     */
-    public static MethodHandle heif_image_is_premultiplied_alpha$handle() {
-        return heif_image_is_premultiplied_alpha.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * int heif_image_is_premultiplied_alpha(struct heif_image *image)
-     * }
-     */
-    public static int heif_image_is_premultiplied_alpha(MemorySegment image) {
-        var mh$ = heif_image_is_premultiplied_alpha.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_image_is_premultiplied_alpha", image);
-            }
-            return (int)mh$.invokeExact(image);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_register_decoder {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
+    private static class heif_context_add_compatible_brand {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
             heif_h.C_POINTER,
-            heif_h.C_POINTER
+            heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_register_decoder"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_add_compatible_brand");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_register_decoder(struct heif_context *heif, const struct heif_decoder_plugin *)
+     * void heif_context_add_compatible_brand(heif_context *ctx, heif_brand2 compatible_brand)
      * }
      */
-    public static FunctionDescriptor heif_register_decoder$descriptor() {
-        return heif_register_decoder.DESC;
+    public static FunctionDescriptor heif_context_add_compatible_brand$descriptor() {
+        return heif_context_add_compatible_brand.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_register_decoder(struct heif_context *heif, const struct heif_decoder_plugin *)
+     * void heif_context_add_compatible_brand(heif_context *ctx, heif_brand2 compatible_brand)
      * }
      */
-    public static MethodHandle heif_register_decoder$handle() {
-        return heif_register_decoder.HANDLE;
+    public static MethodHandle heif_context_add_compatible_brand$handle() {
+        return heif_context_add_compatible_brand.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_context_add_compatible_brand(heif_context *ctx, heif_brand2 compatible_brand)
+     * }
+     */
+    public static MemorySegment heif_context_add_compatible_brand$address() {
+        return heif_context_add_compatible_brand.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_register_decoder(struct heif_context *heif, const struct heif_decoder_plugin *)
+     * void heif_context_add_compatible_brand(heif_context *ctx, heif_brand2 compatible_brand)
      * }
      */
-    public static MemorySegment heif_register_decoder(SegmentAllocator allocator, MemorySegment heif, MemorySegment x1) {
-        var mh$ = heif_register_decoder.HANDLE;
+    public static void heif_context_add_compatible_brand(MemorySegment ctx, int compatible_brand) {
+        var mh$ = heif_context_add_compatible_brand.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_register_decoder", allocator, heif, x1);
+                traceDowncall("heif_context_add_compatible_brand", ctx, compatible_brand);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, heif, x1);
+            mh$.invokeExact(ctx, compatible_brand);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
 
-    private static class heif_register_decoder_plugin {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER
+    private static class heif_context_set_unif {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_register_decoder_plugin"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_set_unif");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * struct heif_error heif_register_decoder_plugin(const struct heif_decoder_plugin *)
+     * void heif_context_set_unif(heif_context *ctx, int flag)
      * }
      */
-    public static FunctionDescriptor heif_register_decoder_plugin$descriptor() {
-        return heif_register_decoder_plugin.DESC;
+    public static FunctionDescriptor heif_context_set_unif$descriptor() {
+        return heif_context_set_unif.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * struct heif_error heif_register_decoder_plugin(const struct heif_decoder_plugin *)
+     * void heif_context_set_unif(heif_context *ctx, int flag)
      * }
      */
-    public static MethodHandle heif_register_decoder_plugin$handle() {
-        return heif_register_decoder_plugin.HANDLE;
+    public static MethodHandle heif_context_set_unif$handle() {
+        return heif_context_set_unif.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_context_set_unif(heif_context *ctx, int flag)
+     * }
+     */
+    public static MemorySegment heif_context_set_unif$address() {
+        return heif_context_set_unif.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * struct heif_error heif_register_decoder_plugin(const struct heif_decoder_plugin *)
+     * void heif_context_set_unif(heif_context *ctx, int flag)
      * }
      */
-    public static MemorySegment heif_register_decoder_plugin(SegmentAllocator allocator, MemorySegment x0) {
-        var mh$ = heif_register_decoder_plugin.HANDLE;
+    public static void heif_context_set_unif(MemorySegment ctx, int flag) {
+        var mh$ = heif_context_set_unif.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_register_decoder_plugin", allocator, x0);
+                traceDowncall("heif_context_set_unif", ctx, flag);
             }
-            return (MemorySegment)mh$.invokeExact(allocator, x0);
-        } catch (Throwable ex$) {
-           throw new AssertionError("should not reach here", ex$);
-        }
-    }
-
-    private static class heif_register_encoder_plugin {
-        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
-            heif_error.layout(),
-            heif_h.C_POINTER
-        );
-
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_register_encoder_plugin"),
-                    DESC);
-    }
-
-    /**
-     * Function descriptor for:
-     * {@snippet lang=c :
-     * struct heif_error heif_register_encoder_plugin(const struct heif_encoder_plugin *)
-     * }
-     */
-    public static FunctionDescriptor heif_register_encoder_plugin$descriptor() {
-        return heif_register_encoder_plugin.DESC;
-    }
-
-    /**
-     * Downcall method handle for:
-     * {@snippet lang=c :
-     * struct heif_error heif_register_encoder_plugin(const struct heif_encoder_plugin *)
-     * }
-     */
-    public static MethodHandle heif_register_encoder_plugin$handle() {
-        return heif_register_encoder_plugin.HANDLE;
-    }
-    /**
-     * {@snippet lang=c :
-     * struct heif_error heif_register_encoder_plugin(const struct heif_encoder_plugin *)
-     * }
-     */
-    public static MemorySegment heif_register_encoder_plugin(SegmentAllocator allocator, MemorySegment x0) {
-        var mh$ = heif_register_encoder_plugin.HANDLE;
-        try {
-            if (TRACE_DOWNCALLS) {
-                traceDowncall("heif_register_encoder_plugin", allocator, x0);
-            }
-            return (MemorySegment)mh$.invokeExact(allocator, x0);
+            mh$.invokeExact(ctx, flag);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -8416,15 +14181,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_descriptor_supportes_lossy_compression"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_descriptor_supportes_lossy_compression");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supportes_lossy_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supportes_lossy_compression(const heif_encoder_descriptor *)
      * }
      */
     public static FunctionDescriptor heif_encoder_descriptor_supportes_lossy_compression$descriptor() {
@@ -8434,15 +14199,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supportes_lossy_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supportes_lossy_compression(const heif_encoder_descriptor *)
      * }
      */
     public static MethodHandle heif_encoder_descriptor_supportes_lossy_compression$handle() {
         return heif_encoder_descriptor_supportes_lossy_compression.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_encoder_descriptor_supportes_lossy_compression(const heif_encoder_descriptor *)
+     * }
+     */
+    public static MemorySegment heif_encoder_descriptor_supportes_lossy_compression$address() {
+        return heif_encoder_descriptor_supportes_lossy_compression.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supportes_lossy_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supportes_lossy_compression(const heif_encoder_descriptor *)
      * }
      */
     public static int heif_encoder_descriptor_supportes_lossy_compression(MemorySegment x0) {
@@ -8452,6 +14228,8 @@ public class heif_h {
                 traceDowncall("heif_encoder_descriptor_supportes_lossy_compression", x0);
             }
             return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
@@ -8463,15 +14241,15 @@ public class heif_h {
             heif_h.C_POINTER
         );
 
-        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(
-                    heif_h.findOrThrow("heif_encoder_descriptor_supportes_lossless_compression"),
-                    DESC);
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_encoder_descriptor_supportes_lossless_compression");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
 
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supportes_lossless_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supportes_lossless_compression(const heif_encoder_descriptor *)
      * }
      */
     public static FunctionDescriptor heif_encoder_descriptor_supportes_lossless_compression$descriptor() {
@@ -8481,15 +14259,26 @@ public class heif_h {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supportes_lossless_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supportes_lossless_compression(const heif_encoder_descriptor *)
      * }
      */
     public static MethodHandle heif_encoder_descriptor_supportes_lossless_compression$handle() {
         return heif_encoder_descriptor_supportes_lossless_compression.HANDLE;
     }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_encoder_descriptor_supportes_lossless_compression(const heif_encoder_descriptor *)
+     * }
+     */
+    public static MemorySegment heif_encoder_descriptor_supportes_lossless_compression$address() {
+        return heif_encoder_descriptor_supportes_lossless_compression.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * int heif_encoder_descriptor_supportes_lossless_compression(const struct heif_encoder_descriptor *)
+     * int heif_encoder_descriptor_supportes_lossless_compression(const heif_encoder_descriptor *)
      * }
      */
     public static int heif_encoder_descriptor_supportes_lossless_compression(MemorySegment x0) {
@@ -8499,23 +14288,5287 @@ public class heif_h {
                 traceDowncall("heif_encoder_descriptor_supportes_lossless_compression", x0);
             }
             return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
         } catch (Throwable ex$) {
            throw new AssertionError("should not reach here", ex$);
         }
     }
-    private static final MemorySegment NULL = MemorySegment.ofAddress(0L);
+
+    private static class heif_context_get_encoder_descriptors {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_get_encoder_descriptors");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
     /**
+     * Function descriptor for:
      * {@snippet lang=c :
-     * #define NULL (void*) 0
+     * int heif_context_get_encoder_descriptors(heif_context *, heif_compression_format format_filter, const char *name_filter, const heif_encoder_descriptor **out_encoders, int count)
      * }
      */
-    public static MemorySegment NULL() {
-        return NULL;
+    public static FunctionDescriptor heif_context_get_encoder_descriptors$descriptor() {
+        return heif_context_get_encoder_descriptors.DESC;
     }
-    private static final int LIBHEIF_NUMERIC_VERSION = (int)17563648L;
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_context_get_encoder_descriptors(heif_context *, heif_compression_format format_filter, const char *name_filter, const heif_encoder_descriptor **out_encoders, int count)
+     * }
+     */
+    public static MethodHandle heif_context_get_encoder_descriptors$handle() {
+        return heif_context_get_encoder_descriptors.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_context_get_encoder_descriptors(heif_context *, heif_compression_format format_filter, const char *name_filter, const heif_encoder_descriptor **out_encoders, int count)
+     * }
+     */
+    public static MemorySegment heif_context_get_encoder_descriptors$address() {
+        return heif_context_get_encoder_descriptors.ADDR;
+    }
+
     /**
      * {@snippet lang=c :
-     * #define LIBHEIF_NUMERIC_VERSION 17563648
+     * int heif_context_get_encoder_descriptors(heif_context *, heif_compression_format format_filter, const char *name_filter, const heif_encoder_descriptor **out_encoders, int count)
+     * }
+     */
+    public static int heif_context_get_encoder_descriptors(MemorySegment x0, int format_filter, MemorySegment name_filter, MemorySegment out_encoders, int count) {
+        var mh$ = heif_context_get_encoder_descriptors.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_get_encoder_descriptors", x0, format_filter, name_filter, out_encoders, count);
+            }
+            return (int)mh$.invokeExact(x0, format_filter, name_filter, out_encoders, count);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_set_max_decoding_threads {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_set_max_decoding_threads");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_context_set_max_decoding_threads(heif_context *ctx, int max_threads)
+     * }
+     */
+    public static FunctionDescriptor heif_context_set_max_decoding_threads$descriptor() {
+        return heif_context_set_max_decoding_threads.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_context_set_max_decoding_threads(heif_context *ctx, int max_threads)
+     * }
+     */
+    public static MethodHandle heif_context_set_max_decoding_threads$handle() {
+        return heif_context_set_max_decoding_threads.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_context_set_max_decoding_threads(heif_context *ctx, int max_threads)
+     * }
+     */
+    public static MemorySegment heif_context_set_max_decoding_threads$address() {
+        return heif_context_set_max_decoding_threads.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_context_set_max_decoding_threads(heif_context *ctx, int max_threads)
+     * }
+     */
+    public static void heif_context_set_max_decoding_threads(MemorySegment ctx, int max_threads) {
+        var mh$ = heif_context_set_max_decoding_threads.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_set_max_decoding_threads", ctx, max_threads);
+            }
+            mh$.invokeExact(ctx, max_threads);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_get_max_decoding_threads {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_get_max_decoding_threads");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_context_get_max_decoding_threads(const heif_context *ctx)
+     * }
+     */
+    public static FunctionDescriptor heif_context_get_max_decoding_threads$descriptor() {
+        return heif_context_get_max_decoding_threads.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_context_get_max_decoding_threads(const heif_context *ctx)
+     * }
+     */
+    public static MethodHandle heif_context_get_max_decoding_threads$handle() {
+        return heif_context_get_max_decoding_threads.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_context_get_max_decoding_threads(const heif_context *ctx)
+     * }
+     */
+    public static MemorySegment heif_context_get_max_decoding_threads$address() {
+        return heif_context_get_max_decoding_threads.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_context_get_max_decoding_threads(const heif_context *ctx)
+     * }
+     */
+    public static int heif_context_get_max_decoding_threads(MemorySegment ctx) {
+        var mh$ = heif_context_get_max_decoding_threads.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_get_max_decoding_threads", ctx);
+            }
+            return (int)mh$.invokeExact(ctx);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_have_decoder_for_format {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_have_decoder_for_format");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_have_decoder_for_format(heif_compression_format format)
+     * }
+     */
+    public static FunctionDescriptor heif_have_decoder_for_format$descriptor() {
+        return heif_have_decoder_for_format.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_have_decoder_for_format(heif_compression_format format)
+     * }
+     */
+    public static MethodHandle heif_have_decoder_for_format$handle() {
+        return heif_have_decoder_for_format.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_have_decoder_for_format(heif_compression_format format)
+     * }
+     */
+    public static MemorySegment heif_have_decoder_for_format$address() {
+        return heif_have_decoder_for_format.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_have_decoder_for_format(heif_compression_format format)
+     * }
+     */
+    public static int heif_have_decoder_for_format(int format) {
+        var mh$ = heif_have_decoder_for_format.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_have_decoder_for_format", format);
+            }
+            return (int)mh$.invokeExact(format);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    private static final int heif_progress_step_total = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_progress_step.heif_progress_step_total = 0
+     * }
+     */
+    public static int heif_progress_step_total() {
+        return heif_progress_step_total;
+    }
+    private static final int heif_progress_step_load_tile = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_progress_step.heif_progress_step_load_tile = 1
+     * }
+     */
+    public static int heif_progress_step_load_tile() {
+        return heif_progress_step_load_tile;
+    }
+
+    private static class heif_decoding_options_alloc {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER    );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_decoding_options_alloc");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_decoding_options *heif_decoding_options_alloc()
+     * }
+     */
+    public static FunctionDescriptor heif_decoding_options_alloc$descriptor() {
+        return heif_decoding_options_alloc.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_decoding_options *heif_decoding_options_alloc()
+     * }
+     */
+    public static MethodHandle heif_decoding_options_alloc$handle() {
+        return heif_decoding_options_alloc.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_decoding_options *heif_decoding_options_alloc()
+     * }
+     */
+    public static MemorySegment heif_decoding_options_alloc$address() {
+        return heif_decoding_options_alloc.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_decoding_options *heif_decoding_options_alloc()
+     * }
+     */
+    public static MemorySegment heif_decoding_options_alloc() {
+        var mh$ = heif_decoding_options_alloc.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_decoding_options_alloc");
+            }
+            return (MemorySegment)mh$.invokeExact();
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_decoding_options_copy {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_decoding_options_copy");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_decoding_options_copy(heif_decoding_options *dst, const heif_decoding_options *src)
+     * }
+     */
+    public static FunctionDescriptor heif_decoding_options_copy$descriptor() {
+        return heif_decoding_options_copy.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_decoding_options_copy(heif_decoding_options *dst, const heif_decoding_options *src)
+     * }
+     */
+    public static MethodHandle heif_decoding_options_copy$handle() {
+        return heif_decoding_options_copy.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_decoding_options_copy(heif_decoding_options *dst, const heif_decoding_options *src)
+     * }
+     */
+    public static MemorySegment heif_decoding_options_copy$address() {
+        return heif_decoding_options_copy.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_decoding_options_copy(heif_decoding_options *dst, const heif_decoding_options *src)
+     * }
+     */
+    public static void heif_decoding_options_copy(MemorySegment dst, MemorySegment src) {
+        var mh$ = heif_decoding_options_copy.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_decoding_options_copy", dst, src);
+            }
+            mh$.invokeExact(dst, src);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_decoding_options_free {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_decoding_options_free");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_decoding_options_free(heif_decoding_options *)
+     * }
+     */
+    public static FunctionDescriptor heif_decoding_options_free$descriptor() {
+        return heif_decoding_options_free.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_decoding_options_free(heif_decoding_options *)
+     * }
+     */
+    public static MethodHandle heif_decoding_options_free$handle() {
+        return heif_decoding_options_free.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_decoding_options_free(heif_decoding_options *)
+     * }
+     */
+    public static MemorySegment heif_decoding_options_free$address() {
+        return heif_decoding_options_free.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_decoding_options_free(heif_decoding_options *)
+     * }
+     */
+    public static void heif_decoding_options_free(MemorySegment x0) {
+        var mh$ = heif_decoding_options_free.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_decoding_options_free", x0);
+            }
+            mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_get_decoder_descriptors {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_get_decoder_descriptors");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_get_decoder_descriptors(heif_compression_format format_filter, const heif_decoder_descriptor **out_decoders, int count)
+     * }
+     */
+    public static FunctionDescriptor heif_get_decoder_descriptors$descriptor() {
+        return heif_get_decoder_descriptors.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_get_decoder_descriptors(heif_compression_format format_filter, const heif_decoder_descriptor **out_decoders, int count)
+     * }
+     */
+    public static MethodHandle heif_get_decoder_descriptors$handle() {
+        return heif_get_decoder_descriptors.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_get_decoder_descriptors(heif_compression_format format_filter, const heif_decoder_descriptor **out_decoders, int count)
+     * }
+     */
+    public static MemorySegment heif_get_decoder_descriptors$address() {
+        return heif_get_decoder_descriptors.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_get_decoder_descriptors(heif_compression_format format_filter, const heif_decoder_descriptor **out_decoders, int count)
+     * }
+     */
+    public static int heif_get_decoder_descriptors(int format_filter, MemorySegment out_decoders, int count) {
+        var mh$ = heif_get_decoder_descriptors.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_get_decoder_descriptors", format_filter, out_decoders, count);
+            }
+            return (int)mh$.invokeExact(format_filter, out_decoders, count);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_decoder_descriptor_get_name {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_decoder_descriptor_get_name");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const char *heif_decoder_descriptor_get_name(const heif_decoder_descriptor *)
+     * }
+     */
+    public static FunctionDescriptor heif_decoder_descriptor_get_name$descriptor() {
+        return heif_decoder_descriptor_get_name.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const char *heif_decoder_descriptor_get_name(const heif_decoder_descriptor *)
+     * }
+     */
+    public static MethodHandle heif_decoder_descriptor_get_name$handle() {
+        return heif_decoder_descriptor_get_name.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_decoder_descriptor_get_name(const heif_decoder_descriptor *)
+     * }
+     */
+    public static MemorySegment heif_decoder_descriptor_get_name$address() {
+        return heif_decoder_descriptor_get_name.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const char *heif_decoder_descriptor_get_name(const heif_decoder_descriptor *)
+     * }
+     */
+    public static MemorySegment heif_decoder_descriptor_get_name(MemorySegment x0) {
+        var mh$ = heif_decoder_descriptor_get_name.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_decoder_descriptor_get_name", x0);
+            }
+            return (MemorySegment)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_decoder_descriptor_get_id_name {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_decoder_descriptor_get_id_name");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const char *heif_decoder_descriptor_get_id_name(const heif_decoder_descriptor *)
+     * }
+     */
+    public static FunctionDescriptor heif_decoder_descriptor_get_id_name$descriptor() {
+        return heif_decoder_descriptor_get_id_name.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const char *heif_decoder_descriptor_get_id_name(const heif_decoder_descriptor *)
+     * }
+     */
+    public static MethodHandle heif_decoder_descriptor_get_id_name$handle() {
+        return heif_decoder_descriptor_get_id_name.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_decoder_descriptor_get_id_name(const heif_decoder_descriptor *)
+     * }
+     */
+    public static MemorySegment heif_decoder_descriptor_get_id_name$address() {
+        return heif_decoder_descriptor_get_id_name.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const char *heif_decoder_descriptor_get_id_name(const heif_decoder_descriptor *)
+     * }
+     */
+    public static MemorySegment heif_decoder_descriptor_get_id_name(MemorySegment x0) {
+        var mh$ = heif_decoder_descriptor_get_id_name.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_decoder_descriptor_get_id_name", x0);
+            }
+            return (MemorySegment)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_decode_image {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_decode_image");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_decode_image(const heif_image_handle *in_handle, heif_image **out_img, heif_colorspace colorspace, heif_chroma chroma, const heif_decoding_options *options)
+     * }
+     */
+    public static FunctionDescriptor heif_decode_image$descriptor() {
+        return heif_decode_image.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_decode_image(const heif_image_handle *in_handle, heif_image **out_img, heif_colorspace colorspace, heif_chroma chroma, const heif_decoding_options *options)
+     * }
+     */
+    public static MethodHandle heif_decode_image$handle() {
+        return heif_decode_image.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_decode_image(const heif_image_handle *in_handle, heif_image **out_img, heif_colorspace colorspace, heif_chroma chroma, const heif_decoding_options *options)
+     * }
+     */
+    public static MemorySegment heif_decode_image$address() {
+        return heif_decode_image.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_decode_image(const heif_image_handle *in_handle, heif_image **out_img, heif_colorspace colorspace, heif_chroma chroma, const heif_decoding_options *options)
+     * }
+     */
+    public static MemorySegment heif_decode_image(SegmentAllocator allocator, MemorySegment in_handle, MemorySegment out_img, int colorspace, int chroma, MemorySegment options) {
+        var mh$ = heif_decode_image.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_decode_image", allocator, in_handle, out_img, colorspace, chroma, options);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, in_handle, out_img, colorspace, chroma, options);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_release {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_release");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_release(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_release$descriptor() {
+        return heif_image_handle_release.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_release(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_release$handle() {
+        return heif_image_handle_release.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_release(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_release$address() {
+        return heif_image_handle_release.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_release(const heif_image_handle *)
+     * }
+     */
+    public static void heif_image_handle_release(MemorySegment x0) {
+        var mh$ = heif_image_handle_release.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_release", x0);
+            }
+            mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_is_primary_image {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_is_primary_image");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_is_primary_image(const heif_image_handle *handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_is_primary_image$descriptor() {
+        return heif_image_handle_is_primary_image.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_is_primary_image(const heif_image_handle *handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_is_primary_image$handle() {
+        return heif_image_handle_is_primary_image.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_is_primary_image(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_is_primary_image$address() {
+        return heif_image_handle_is_primary_image.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_is_primary_image(const heif_image_handle *handle)
+     * }
+     */
+    public static int heif_image_handle_is_primary_image(MemorySegment handle) {
+        var mh$ = heif_image_handle_is_primary_image.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_is_primary_image", handle);
+            }
+            return (int)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_item_id {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_item_id");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_item_id heif_image_handle_get_item_id(const heif_image_handle *handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_item_id$descriptor() {
+        return heif_image_handle_get_item_id.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_item_id heif_image_handle_get_item_id(const heif_image_handle *handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_item_id$handle() {
+        return heif_image_handle_get_item_id.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_item_id heif_image_handle_get_item_id(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_item_id$address() {
+        return heif_image_handle_get_item_id.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_item_id heif_image_handle_get_item_id(const heif_image_handle *handle)
+     * }
+     */
+    public static int heif_image_handle_get_item_id(MemorySegment handle) {
+        var mh$ = heif_image_handle_get_item_id.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_item_id", handle);
+            }
+            return (int)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_width {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_width");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_width(const heif_image_handle *handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_width$descriptor() {
+        return heif_image_handle_get_width.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_width(const heif_image_handle *handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_width$handle() {
+        return heif_image_handle_get_width.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_width(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_width$address() {
+        return heif_image_handle_get_width.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_width(const heif_image_handle *handle)
+     * }
+     */
+    public static int heif_image_handle_get_width(MemorySegment handle) {
+        var mh$ = heif_image_handle_get_width.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_width", handle);
+            }
+            return (int)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_height {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_height");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_height(const heif_image_handle *handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_height$descriptor() {
+        return heif_image_handle_get_height.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_height(const heif_image_handle *handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_height$handle() {
+        return heif_image_handle_get_height.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_height(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_height$address() {
+        return heif_image_handle_get_height.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_height(const heif_image_handle *handle)
+     * }
+     */
+    public static int heif_image_handle_get_height(MemorySegment handle) {
+        var mh$ = heif_image_handle_get_height.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_height", handle);
+            }
+            return (int)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_has_alpha_channel {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_has_alpha_channel");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_alpha_channel(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_has_alpha_channel$descriptor() {
+        return heif_image_handle_has_alpha_channel.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_alpha_channel(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_has_alpha_channel$handle() {
+        return heif_image_handle_has_alpha_channel.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_alpha_channel(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_has_alpha_channel$address() {
+        return heif_image_handle_has_alpha_channel.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_has_alpha_channel(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_has_alpha_channel(MemorySegment x0) {
+        var mh$ = heif_image_handle_has_alpha_channel.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_has_alpha_channel", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_is_premultiplied_alpha {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_is_premultiplied_alpha");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_is_premultiplied_alpha(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_is_premultiplied_alpha$descriptor() {
+        return heif_image_handle_is_premultiplied_alpha.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_is_premultiplied_alpha(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_is_premultiplied_alpha$handle() {
+        return heif_image_handle_is_premultiplied_alpha.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_is_premultiplied_alpha(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_is_premultiplied_alpha$address() {
+        return heif_image_handle_is_premultiplied_alpha.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_is_premultiplied_alpha(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_is_premultiplied_alpha(MemorySegment x0) {
+        var mh$ = heif_image_handle_is_premultiplied_alpha.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_is_premultiplied_alpha", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_luma_bits_per_pixel {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_luma_bits_per_pixel");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_luma_bits_per_pixel(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_luma_bits_per_pixel$descriptor() {
+        return heif_image_handle_get_luma_bits_per_pixel.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_luma_bits_per_pixel(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_luma_bits_per_pixel$handle() {
+        return heif_image_handle_get_luma_bits_per_pixel.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_luma_bits_per_pixel(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_luma_bits_per_pixel$address() {
+        return heif_image_handle_get_luma_bits_per_pixel.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_luma_bits_per_pixel(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_get_luma_bits_per_pixel(MemorySegment x0) {
+        var mh$ = heif_image_handle_get_luma_bits_per_pixel.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_luma_bits_per_pixel", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_chroma_bits_per_pixel {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_chroma_bits_per_pixel");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_chroma_bits_per_pixel(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_chroma_bits_per_pixel$descriptor() {
+        return heif_image_handle_get_chroma_bits_per_pixel.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_chroma_bits_per_pixel(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_chroma_bits_per_pixel$handle() {
+        return heif_image_handle_get_chroma_bits_per_pixel.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_chroma_bits_per_pixel(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_chroma_bits_per_pixel$address() {
+        return heif_image_handle_get_chroma_bits_per_pixel.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_chroma_bits_per_pixel(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_get_chroma_bits_per_pixel(MemorySegment x0) {
+        var mh$ = heif_image_handle_get_chroma_bits_per_pixel.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_chroma_bits_per_pixel", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_preferred_decoding_colorspace {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_preferred_decoding_colorspace");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_preferred_decoding_colorspace(const heif_image_handle *image_handle, heif_colorspace *out_colorspace, heif_chroma *out_chroma)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_preferred_decoding_colorspace$descriptor() {
+        return heif_image_handle_get_preferred_decoding_colorspace.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_preferred_decoding_colorspace(const heif_image_handle *image_handle, heif_colorspace *out_colorspace, heif_chroma *out_chroma)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_preferred_decoding_colorspace$handle() {
+        return heif_image_handle_get_preferred_decoding_colorspace.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_preferred_decoding_colorspace(const heif_image_handle *image_handle, heif_colorspace *out_colorspace, heif_chroma *out_chroma)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_preferred_decoding_colorspace$address() {
+        return heif_image_handle_get_preferred_decoding_colorspace.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_preferred_decoding_colorspace(const heif_image_handle *image_handle, heif_colorspace *out_colorspace, heif_chroma *out_chroma)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_preferred_decoding_colorspace(SegmentAllocator allocator, MemorySegment image_handle, MemorySegment out_colorspace, MemorySegment out_chroma) {
+        var mh$ = heif_image_handle_get_preferred_decoding_colorspace.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_preferred_decoding_colorspace", allocator, image_handle, out_colorspace, out_chroma);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, image_handle, out_colorspace, out_chroma);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_ispe_width {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_ispe_width");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ispe_width(const heif_image_handle *handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_ispe_width$descriptor() {
+        return heif_image_handle_get_ispe_width.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ispe_width(const heif_image_handle *handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_ispe_width$handle() {
+        return heif_image_handle_get_ispe_width.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ispe_width(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_ispe_width$address() {
+        return heif_image_handle_get_ispe_width.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ispe_width(const heif_image_handle *handle)
+     * }
+     */
+    public static int heif_image_handle_get_ispe_width(MemorySegment handle) {
+        var mh$ = heif_image_handle_get_ispe_width.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_ispe_width", handle);
+            }
+            return (int)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_ispe_height {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_ispe_height");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ispe_height(const heif_image_handle *handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_ispe_height$descriptor() {
+        return heif_image_handle_get_ispe_height.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ispe_height(const heif_image_handle *handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_ispe_height$handle() {
+        return heif_image_handle_get_ispe_height.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ispe_height(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_ispe_height$address() {
+        return heif_image_handle_get_ispe_height.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_ispe_height(const heif_image_handle *handle)
+     * }
+     */
+    public static int heif_image_handle_get_ispe_height(MemorySegment handle) {
+        var mh$ = heif_image_handle_get_ispe_height.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_ispe_height", handle);
+            }
+            return (int)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_pixel_aspect_ratio {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_pixel_aspect_ratio");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_pixel_aspect_ratio(const heif_image_handle *, uint32_t *aspect_h, uint32_t *aspect_v)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_pixel_aspect_ratio$descriptor() {
+        return heif_image_handle_get_pixel_aspect_ratio.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_pixel_aspect_ratio(const heif_image_handle *, uint32_t *aspect_h, uint32_t *aspect_v)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_pixel_aspect_ratio$handle() {
+        return heif_image_handle_get_pixel_aspect_ratio.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_pixel_aspect_ratio(const heif_image_handle *, uint32_t *aspect_h, uint32_t *aspect_v)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_pixel_aspect_ratio$address() {
+        return heif_image_handle_get_pixel_aspect_ratio.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_pixel_aspect_ratio(const heif_image_handle *, uint32_t *aspect_h, uint32_t *aspect_v)
+     * }
+     */
+    public static int heif_image_handle_get_pixel_aspect_ratio(MemorySegment x0, MemorySegment aspect_h, MemorySegment aspect_v) {
+        var mh$ = heif_image_handle_get_pixel_aspect_ratio.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_pixel_aspect_ratio", x0, aspect_h, aspect_v);
+            }
+            return (int)mh$.invokeExact(x0, aspect_h, aspect_v);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_context {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_context");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_context *heif_image_handle_get_context(const heif_image_handle *handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_context$descriptor() {
+        return heif_image_handle_get_context.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_context *heif_image_handle_get_context(const heif_image_handle *handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_context$handle() {
+        return heif_image_handle_get_context.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_context *heif_image_handle_get_context(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_context$address() {
+        return heif_image_handle_get_context.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_context *heif_image_handle_get_context(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_context(MemorySegment handle) {
+        var mh$ = heif_image_handle_get_context.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_context", handle);
+            }
+            return (MemorySegment)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_gimi_content_id {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_gimi_content_id");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_gimi_content_id(const heif_image_handle *handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_gimi_content_id$descriptor() {
+        return heif_image_handle_get_gimi_content_id.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_gimi_content_id(const heif_image_handle *handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_gimi_content_id$handle() {
+        return heif_image_handle_get_gimi_content_id.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_gimi_content_id(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_gimi_content_id$address() {
+        return heif_image_handle_get_gimi_content_id.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_gimi_content_id(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_gimi_content_id(MemorySegment handle) {
+        var mh$ = heif_image_handle_get_gimi_content_id.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_gimi_content_id", handle);
+            }
+            return (MemorySegment)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_set_gimi_content_id {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_set_gimi_content_id");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_gimi_content_id(heif_image_handle *handle, const char *content_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_set_gimi_content_id$descriptor() {
+        return heif_image_handle_set_gimi_content_id.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_gimi_content_id(heif_image_handle *handle, const char *content_id)
+     * }
+     */
+    public static MethodHandle heif_image_handle_set_gimi_content_id$handle() {
+        return heif_image_handle_set_gimi_content_id.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_gimi_content_id(heif_image_handle *handle, const char *content_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_set_gimi_content_id$address() {
+        return heif_image_handle_set_gimi_content_id.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_set_gimi_content_id(heif_image_handle *handle, const char *content_id)
+     * }
+     */
+    public static void heif_image_handle_set_gimi_content_id(MemorySegment handle, MemorySegment content_id) {
+        var mh$ = heif_image_handle_set_gimi_content_id.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_set_gimi_content_id", handle, content_id);
+            }
+            mh$.invokeExact(handle, content_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_number_of_cmpd_components {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_number_of_cmpd_components");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_number_of_cmpd_components(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_number_of_cmpd_components$descriptor() {
+        return heif_image_handle_get_number_of_cmpd_components.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_number_of_cmpd_components(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_number_of_cmpd_components$handle() {
+        return heif_image_handle_get_number_of_cmpd_components.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_number_of_cmpd_components(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_number_of_cmpd_components$address() {
+        return heif_image_handle_get_number_of_cmpd_components.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_number_of_cmpd_components(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_get_number_of_cmpd_components(MemorySegment x0) {
+        var mh$ = heif_image_handle_get_number_of_cmpd_components.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_number_of_cmpd_components", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_cmpd_component_type {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_SHORT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_cmpd_component_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint16_t heif_image_handle_get_cmpd_component_type(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_cmpd_component_type$descriptor() {
+        return heif_image_handle_get_cmpd_component_type.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint16_t heif_image_handle_get_cmpd_component_type(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_cmpd_component_type$handle() {
+        return heif_image_handle_get_cmpd_component_type.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint16_t heif_image_handle_get_cmpd_component_type(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_cmpd_component_type$address() {
+        return heif_image_handle_get_cmpd_component_type.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint16_t heif_image_handle_get_cmpd_component_type(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static short heif_image_handle_get_cmpd_component_type(MemorySegment x0, int component_idx) {
+        var mh$ = heif_image_handle_get_cmpd_component_type.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_cmpd_component_type", x0, component_idx);
+            }
+            return (short)mh$.invokeExact(x0, component_idx);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_cmpd_component_type_uri {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_cmpd_component_type_uri");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_cmpd_component_type_uri(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_cmpd_component_type_uri$descriptor() {
+        return heif_image_handle_get_cmpd_component_type_uri.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_cmpd_component_type_uri(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_cmpd_component_type_uri$handle() {
+        return heif_image_handle_get_cmpd_component_type_uri.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_cmpd_component_type_uri(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_cmpd_component_type_uri$address() {
+        return heif_image_handle_get_cmpd_component_type_uri.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_cmpd_component_type_uri(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_cmpd_component_type_uri(MemorySegment x0, int component_idx) {
+        var mh$ = heif_image_handle_get_cmpd_component_type_uri.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_cmpd_component_type_uri", x0, component_idx);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_idx);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_has_gimi_component_content_ids {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_has_gimi_component_content_ids");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_gimi_component_content_ids(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_has_gimi_component_content_ids$descriptor() {
+        return heif_image_handle_has_gimi_component_content_ids.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_gimi_component_content_ids(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_has_gimi_component_content_ids$handle() {
+        return heif_image_handle_has_gimi_component_content_ids.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_has_gimi_component_content_ids(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_has_gimi_component_content_ids$address() {
+        return heif_image_handle_has_gimi_component_content_ids.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_has_gimi_component_content_ids(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_has_gimi_component_content_ids(MemorySegment x0) {
+        var mh$ = heif_image_handle_has_gimi_component_content_ids.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_has_gimi_component_content_ids", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_gimi_component_content_id {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_gimi_component_content_id");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_gimi_component_content_id(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_gimi_component_content_id$descriptor() {
+        return heif_image_handle_get_gimi_component_content_id.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_gimi_component_content_id(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_gimi_component_content_id$handle() {
+        return heif_image_handle_get_gimi_component_content_id.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_gimi_component_content_id(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_gimi_component_content_id$address() {
+        return heif_image_handle_get_gimi_component_content_id.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const char *heif_image_handle_get_gimi_component_content_id(const heif_image_handle *, uint32_t component_idx)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_gimi_component_content_id(MemorySegment x0, int component_idx) {
+        var mh$ = heif_image_handle_get_gimi_component_content_id.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_gimi_component_content_id", x0, component_idx);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_idx);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_set_gimi_component_content_id {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_set_gimi_component_content_id");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_gimi_component_content_id(heif_image_handle *, uint32_t component_idx, const char *content_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_set_gimi_component_content_id$descriptor() {
+        return heif_image_handle_set_gimi_component_content_id.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_gimi_component_content_id(heif_image_handle *, uint32_t component_idx, const char *content_id)
+     * }
+     */
+    public static MethodHandle heif_image_handle_set_gimi_component_content_id$handle() {
+        return heif_image_handle_set_gimi_component_content_id.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_gimi_component_content_id(heif_image_handle *, uint32_t component_idx, const char *content_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_set_gimi_component_content_id$address() {
+        return heif_image_handle_set_gimi_component_content_id.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_set_gimi_component_content_id(heif_image_handle *, uint32_t component_idx, const char *content_id)
+     * }
+     */
+    public static void heif_image_handle_set_gimi_component_content_id(MemorySegment x0, int component_idx, MemorySegment content_id) {
+        var mh$ = heif_image_handle_set_gimi_component_content_id.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_set_gimi_component_content_id", x0, component_idx, content_id);
+            }
+            mh$.invokeExact(x0, component_idx, content_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_image_tiling {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_image_tiling");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_image_tiling(const heif_image_handle *handle, int process_image_transformations, struct heif_image_tiling *out_tiling)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_image_tiling$descriptor() {
+        return heif_image_handle_get_image_tiling.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_image_tiling(const heif_image_handle *handle, int process_image_transformations, struct heif_image_tiling *out_tiling)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_image_tiling$handle() {
+        return heif_image_handle_get_image_tiling.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_image_tiling(const heif_image_handle *handle, int process_image_transformations, struct heif_image_tiling *out_tiling)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_image_tiling$address() {
+        return heif_image_handle_get_image_tiling.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_image_tiling(const heif_image_handle *handle, int process_image_transformations, struct heif_image_tiling *out_tiling)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_image_tiling(SegmentAllocator allocator, MemorySegment handle, int process_image_transformations, MemorySegment out_tiling) {
+        var mh$ = heif_image_handle_get_image_tiling.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_image_tiling", allocator, handle, process_image_transformations, out_tiling);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, handle, process_image_transformations, out_tiling);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_grid_image_tile_id {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_grid_image_tile_id");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_grid_image_tile_id(const heif_image_handle *handle, int process_image_transformations, uint32_t tile_x, uint32_t tile_y, heif_item_id *out_tile_item_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_grid_image_tile_id$descriptor() {
+        return heif_image_handle_get_grid_image_tile_id.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_grid_image_tile_id(const heif_image_handle *handle, int process_image_transformations, uint32_t tile_x, uint32_t tile_y, heif_item_id *out_tile_item_id)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_grid_image_tile_id$handle() {
+        return heif_image_handle_get_grid_image_tile_id.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_grid_image_tile_id(const heif_image_handle *handle, int process_image_transformations, uint32_t tile_x, uint32_t tile_y, heif_item_id *out_tile_item_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_grid_image_tile_id$address() {
+        return heif_image_handle_get_grid_image_tile_id.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_get_grid_image_tile_id(const heif_image_handle *handle, int process_image_transformations, uint32_t tile_x, uint32_t tile_y, heif_item_id *out_tile_item_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_grid_image_tile_id(SegmentAllocator allocator, MemorySegment handle, int process_image_transformations, int tile_x, int tile_y, MemorySegment out_tile_item_id) {
+        var mh$ = heif_image_handle_get_grid_image_tile_id.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_grid_image_tile_id", allocator, handle, process_image_transformations, tile_x, tile_y, out_tile_item_id);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, handle, process_image_transformations, tile_x, tile_y, out_tile_item_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_decode_image_tile {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_decode_image_tile");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_decode_image_tile(const heif_image_handle *in_handle, heif_image **out_img, heif_colorspace colorspace, heif_chroma chroma, const heif_decoding_options *options, uint32_t tile_x, uint32_t tile_y)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_decode_image_tile$descriptor() {
+        return heif_image_handle_decode_image_tile.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_decode_image_tile(const heif_image_handle *in_handle, heif_image **out_img, heif_colorspace colorspace, heif_chroma chroma, const heif_decoding_options *options, uint32_t tile_x, uint32_t tile_y)
+     * }
+     */
+    public static MethodHandle heif_image_handle_decode_image_tile$handle() {
+        return heif_image_handle_decode_image_tile.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_decode_image_tile(const heif_image_handle *in_handle, heif_image **out_img, heif_colorspace colorspace, heif_chroma chroma, const heif_decoding_options *options, uint32_t tile_x, uint32_t tile_y)
+     * }
+     */
+    public static MemorySegment heif_image_handle_decode_image_tile$address() {
+        return heif_image_handle_decode_image_tile.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_handle_decode_image_tile(const heif_image_handle *in_handle, heif_image **out_img, heif_colorspace colorspace, heif_chroma chroma, const heif_decoding_options *options, uint32_t tile_x, uint32_t tile_y)
+     * }
+     */
+    public static MemorySegment heif_image_handle_decode_image_tile(SegmentAllocator allocator, MemorySegment in_handle, MemorySegment out_img, int colorspace, int chroma, MemorySegment options, int tile_x, int tile_y) {
+        var mh$ = heif_image_handle_decode_image_tile.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_decode_image_tile", allocator, in_handle, out_img, colorspace, chroma, options, tile_x, tile_y);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, in_handle, out_img, colorspace, chroma, options, tile_x, tile_y);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_encode_grid {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_SHORT,
+            heif_h.C_SHORT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_encode_grid");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_encode_grid(heif_context *ctx, heif_image **tiles, uint16_t rows, uint16_t columns, heif_encoder *encoder, const heif_encoding_options *input_options, heif_image_handle **out_image_handle)
+     * }
+     */
+    public static FunctionDescriptor heif_context_encode_grid$descriptor() {
+        return heif_context_encode_grid.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_encode_grid(heif_context *ctx, heif_image **tiles, uint16_t rows, uint16_t columns, heif_encoder *encoder, const heif_encoding_options *input_options, heif_image_handle **out_image_handle)
+     * }
+     */
+    public static MethodHandle heif_context_encode_grid$handle() {
+        return heif_context_encode_grid.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_encode_grid(heif_context *ctx, heif_image **tiles, uint16_t rows, uint16_t columns, heif_encoder *encoder, const heif_encoding_options *input_options, heif_image_handle **out_image_handle)
+     * }
+     */
+    public static MemorySegment heif_context_encode_grid$address() {
+        return heif_context_encode_grid.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_encode_grid(heif_context *ctx, heif_image **tiles, uint16_t rows, uint16_t columns, heif_encoder *encoder, const heif_encoding_options *input_options, heif_image_handle **out_image_handle)
+     * }
+     */
+    public static MemorySegment heif_context_encode_grid(SegmentAllocator allocator, MemorySegment ctx, MemorySegment tiles, short rows, short columns, MemorySegment encoder, MemorySegment input_options, MemorySegment out_image_handle) {
+        var mh$ = heif_context_encode_grid.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_encode_grid", allocator, ctx, tiles, rows, columns, encoder, input_options, out_image_handle);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, ctx, tiles, rows, columns, encoder, input_options, out_image_handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_add_grid_image {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_add_grid_image");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_grid_image(heif_context *ctx, uint32_t image_width, uint32_t image_height, uint32_t tile_columns, uint32_t tile_rows, const heif_encoding_options *encoding_options, heif_image_handle **out_grid_image_handle)
+     * }
+     */
+    public static FunctionDescriptor heif_context_add_grid_image$descriptor() {
+        return heif_context_add_grid_image.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_grid_image(heif_context *ctx, uint32_t image_width, uint32_t image_height, uint32_t tile_columns, uint32_t tile_rows, const heif_encoding_options *encoding_options, heif_image_handle **out_grid_image_handle)
+     * }
+     */
+    public static MethodHandle heif_context_add_grid_image$handle() {
+        return heif_context_add_grid_image.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_grid_image(heif_context *ctx, uint32_t image_width, uint32_t image_height, uint32_t tile_columns, uint32_t tile_rows, const heif_encoding_options *encoding_options, heif_image_handle **out_grid_image_handle)
+     * }
+     */
+    public static MemorySegment heif_context_add_grid_image$address() {
+        return heif_context_add_grid_image.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_add_grid_image(heif_context *ctx, uint32_t image_width, uint32_t image_height, uint32_t tile_columns, uint32_t tile_rows, const heif_encoding_options *encoding_options, heif_image_handle **out_grid_image_handle)
+     * }
+     */
+    public static MemorySegment heif_context_add_grid_image(SegmentAllocator allocator, MemorySegment ctx, int image_width, int image_height, int tile_columns, int tile_rows, MemorySegment encoding_options, MemorySegment out_grid_image_handle) {
+        var mh$ = heif_context_add_grid_image.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_add_grid_image", allocator, ctx, image_width, image_height, tile_columns, tile_rows, encoding_options, out_grid_image_handle);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, ctx, image_width, image_height, tile_columns, tile_rows, encoding_options, out_grid_image_handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_context_add_image_tile {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_context_add_image_tile");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_image_tile(heif_context *ctx, heif_image_handle *tiled_image, uint32_t tile_x, uint32_t tile_y, const heif_image *image, heif_encoder *encoder)
+     * }
+     */
+    public static FunctionDescriptor heif_context_add_image_tile$descriptor() {
+        return heif_context_add_image_tile.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_image_tile(heif_context *ctx, heif_image_handle *tiled_image, uint32_t tile_x, uint32_t tile_y, const heif_image *image, heif_encoder *encoder)
+     * }
+     */
+    public static MethodHandle heif_context_add_image_tile$handle() {
+        return heif_context_add_image_tile.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_context_add_image_tile(heif_context *ctx, heif_image_handle *tiled_image, uint32_t tile_x, uint32_t tile_y, const heif_image *image, heif_encoder *encoder)
+     * }
+     */
+    public static MemorySegment heif_context_add_image_tile$address() {
+        return heif_context_add_image_tile.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_context_add_image_tile(heif_context *ctx, heif_image_handle *tiled_image, uint32_t tile_x, uint32_t tile_y, const heif_image *image, heif_encoder *encoder)
+     * }
+     */
+    public static MemorySegment heif_context_add_image_tile(SegmentAllocator allocator, MemorySegment ctx, MemorySegment tiled_image, int tile_x, int tile_y, MemorySegment image, MemorySegment encoder) {
+        var mh$ = heif_context_add_image_tile.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_context_add_image_tile", allocator, ctx, tiled_image, tile_x, tile_y, image, encoder);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, ctx, tiled_image, tile_x, tile_y, image, encoder);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    private static final int heif_component_datatype_unsigned_integer = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_component_datatype.heif_component_datatype_unsigned_integer = 0
+     * }
+     */
+    public static int heif_component_datatype_unsigned_integer() {
+        return heif_component_datatype_unsigned_integer;
+    }
+    private static final int heif_component_datatype_floating_point = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_component_datatype.heif_component_datatype_floating_point = 1
+     * }
+     */
+    public static int heif_component_datatype_floating_point() {
+        return heif_component_datatype_floating_point;
+    }
+    private static final int heif_component_datatype_complex_number = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_component_datatype.heif_component_datatype_complex_number = 2
+     * }
+     */
+    public static int heif_component_datatype_complex_number() {
+        return heif_component_datatype_complex_number;
+    }
+    private static final int heif_component_datatype_signed_integer = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_component_datatype.heif_component_datatype_signed_integer = 3
+     * }
+     */
+    public static int heif_component_datatype_signed_integer() {
+        return heif_component_datatype_signed_integer;
+    }
+    private static final int heif_component_datatype_undefined = (int)255L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_component_datatype.heif_component_datatype_undefined = 255
+     * }
+     */
+    public static int heif_component_datatype_undefined() {
+        return heif_component_datatype_undefined;
+    }
+    private static final int heif_cmpd_component_type_monochrome = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_monochrome = 0
+     * }
+     */
+    public static int heif_cmpd_component_type_monochrome() {
+        return heif_cmpd_component_type_monochrome;
+    }
+    private static final int heif_cmpd_component_type_Y = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_Y = 1
+     * }
+     */
+    public static int heif_cmpd_component_type_Y() {
+        return heif_cmpd_component_type_Y;
+    }
+    private static final int heif_cmpd_component_type_Cb = (int)2L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_Cb = 2
+     * }
+     */
+    public static int heif_cmpd_component_type_Cb() {
+        return heif_cmpd_component_type_Cb;
+    }
+    private static final int heif_cmpd_component_type_Cr = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_Cr = 3
+     * }
+     */
+    public static int heif_cmpd_component_type_Cr() {
+        return heif_cmpd_component_type_Cr;
+    }
+    private static final int heif_cmpd_component_type_red = (int)4L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_red = 4
+     * }
+     */
+    public static int heif_cmpd_component_type_red() {
+        return heif_cmpd_component_type_red;
+    }
+    private static final int heif_cmpd_component_type_green = (int)5L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_green = 5
+     * }
+     */
+    public static int heif_cmpd_component_type_green() {
+        return heif_cmpd_component_type_green;
+    }
+    private static final int heif_cmpd_component_type_blue = (int)6L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_blue = 6
+     * }
+     */
+    public static int heif_cmpd_component_type_blue() {
+        return heif_cmpd_component_type_blue;
+    }
+    private static final int heif_cmpd_component_type_alpha = (int)7L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_alpha = 7
+     * }
+     */
+    public static int heif_cmpd_component_type_alpha() {
+        return heif_cmpd_component_type_alpha;
+    }
+    private static final int heif_cmpd_component_type_depth = (int)8L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_depth = 8
+     * }
+     */
+    public static int heif_cmpd_component_type_depth() {
+        return heif_cmpd_component_type_depth;
+    }
+    private static final int heif_cmpd_component_type_disparity = (int)9L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_disparity = 9
+     * }
+     */
+    public static int heif_cmpd_component_type_disparity() {
+        return heif_cmpd_component_type_disparity;
+    }
+    private static final int heif_cmpd_component_type_palette = (int)10L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_palette = 10
+     * }
+     */
+    public static int heif_cmpd_component_type_palette() {
+        return heif_cmpd_component_type_palette;
+    }
+    private static final int heif_cmpd_component_type_filter_array = (int)11L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_filter_array = 11
+     * }
+     */
+    public static int heif_cmpd_component_type_filter_array() {
+        return heif_cmpd_component_type_filter_array;
+    }
+    private static final int heif_cmpd_component_type_padded = (int)12L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_padded = 12
+     * }
+     */
+    public static int heif_cmpd_component_type_padded() {
+        return heif_cmpd_component_type_padded;
+    }
+    private static final int heif_cmpd_component_type_cyan = (int)13L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_cyan = 13
+     * }
+     */
+    public static int heif_cmpd_component_type_cyan() {
+        return heif_cmpd_component_type_cyan;
+    }
+    private static final int heif_cmpd_component_type_magenta = (int)14L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_magenta = 14
+     * }
+     */
+    public static int heif_cmpd_component_type_magenta() {
+        return heif_cmpd_component_type_magenta;
+    }
+    private static final int heif_cmpd_component_type_yellow = (int)15L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_yellow = 15
+     * }
+     */
+    public static int heif_cmpd_component_type_yellow() {
+        return heif_cmpd_component_type_yellow;
+    }
+    private static final int heif_cmpd_component_type_key_black = (int)16L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_cmpd_component_type.heif_cmpd_component_type_key_black = 16
+     * }
+     */
+    public static int heif_cmpd_component_type_key_black() {
+        return heif_cmpd_component_type_key_black;
+    }
+
+    private static class heif_image_get_number_of_used_components {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_number_of_used_components");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_number_of_used_components(const heif_image *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_number_of_used_components$descriptor() {
+        return heif_image_get_number_of_used_components.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_number_of_used_components(const heif_image *)
+     * }
+     */
+    public static MethodHandle heif_image_get_number_of_used_components$handle() {
+        return heif_image_get_number_of_used_components.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_number_of_used_components(const heif_image *)
+     * }
+     */
+    public static MemorySegment heif_image_get_number_of_used_components$address() {
+        return heif_image_get_number_of_used_components.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_number_of_used_components(const heif_image *)
+     * }
+     */
+    public static int heif_image_get_number_of_used_components(MemorySegment x0) {
+        var mh$ = heif_image_get_number_of_used_components.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_number_of_used_components", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_used_component_ids {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_used_component_ids");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_get_used_component_ids(const heif_image *, uint32_t *out_component_ids)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_used_component_ids$descriptor() {
+        return heif_image_get_used_component_ids.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_get_used_component_ids(const heif_image *, uint32_t *out_component_ids)
+     * }
+     */
+    public static MethodHandle heif_image_get_used_component_ids$handle() {
+        return heif_image_get_used_component_ids.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_get_used_component_ids(const heif_image *, uint32_t *out_component_ids)
+     * }
+     */
+    public static MemorySegment heif_image_get_used_component_ids$address() {
+        return heif_image_get_used_component_ids.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_get_used_component_ids(const heif_image *, uint32_t *out_component_ids)
+     * }
+     */
+    public static void heif_image_get_used_component_ids(MemorySegment x0, MemorySegment out_component_ids) {
+        var mh$ = heif_image_get_used_component_ids.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_used_component_ids", x0, out_component_ids);
+            }
+            mh$.invokeExact(x0, out_component_ids);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_channel {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_channel");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_channel heif_image_get_component_channel(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_channel$descriptor() {
+        return heif_image_get_component_channel.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_channel heif_image_get_component_channel(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_channel$handle() {
+        return heif_image_get_component_channel.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_channel heif_image_get_component_channel(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_channel$address() {
+        return heif_image_get_component_channel.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_channel heif_image_get_component_channel(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static int heif_image_get_component_channel(MemorySegment x0, int component_id) {
+        var mh$ = heif_image_get_component_channel.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_channel", x0, component_id);
+            }
+            return (int)mh$.invokeExact(x0, component_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_width {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_width");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_component_width(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_width$descriptor() {
+        return heif_image_get_component_width.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_component_width(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_width$handle() {
+        return heif_image_get_component_width.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_component_width(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_width$address() {
+        return heif_image_get_component_width.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_component_width(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static int heif_image_get_component_width(MemorySegment x0, int component_id) {
+        var mh$ = heif_image_get_component_width.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_width", x0, component_id);
+            }
+            return (int)mh$.invokeExact(x0, component_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_height {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_height");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_component_height(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_height$descriptor() {
+        return heif_image_get_component_height.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_component_height(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_height$handle() {
+        return heif_image_get_component_height.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_component_height(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_height$address() {
+        return heif_image_get_component_height.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint32_t heif_image_get_component_height(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static int heif_image_get_component_height(MemorySegment x0, int component_id) {
+        var mh$ = heif_image_get_component_height.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_height", x0, component_id);
+            }
+            return (int)mh$.invokeExact(x0, component_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_bits_per_pixel {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_bits_per_pixel");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_get_component_bits_per_pixel(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_bits_per_pixel$descriptor() {
+        return heif_image_get_component_bits_per_pixel.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_get_component_bits_per_pixel(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_bits_per_pixel$handle() {
+        return heif_image_get_component_bits_per_pixel.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_get_component_bits_per_pixel(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_bits_per_pixel$address() {
+        return heif_image_get_component_bits_per_pixel.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_get_component_bits_per_pixel(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static int heif_image_get_component_bits_per_pixel(MemorySegment x0, int component_id) {
+        var mh$ = heif_image_get_component_bits_per_pixel.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_bits_per_pixel", x0, component_id);
+            }
+            return (int)mh$.invokeExact(x0, component_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_type {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_SHORT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint16_t heif_image_get_component_type(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_type$descriptor() {
+        return heif_image_get_component_type.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint16_t heif_image_get_component_type(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_type$handle() {
+        return heif_image_get_component_type.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint16_t heif_image_get_component_type(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_type$address() {
+        return heif_image_get_component_type.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint16_t heif_image_get_component_type(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static short heif_image_get_component_type(MemorySegment x0, int component_id) {
+        var mh$ = heif_image_get_component_type.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_type", x0, component_id);
+            }
+            return (short)mh$.invokeExact(x0, component_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_datatype {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_datatype");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_component_datatype heif_image_get_component_datatype(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_datatype$descriptor() {
+        return heif_image_get_component_datatype.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_component_datatype heif_image_get_component_datatype(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_datatype$handle() {
+        return heif_image_get_component_datatype.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_component_datatype heif_image_get_component_datatype(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_datatype$address() {
+        return heif_image_get_component_datatype.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_component_datatype heif_image_get_component_datatype(const heif_image *, uint32_t component_id)
+     * }
+     */
+    public static int heif_image_get_component_datatype(MemorySegment x0, int component_id) {
+        var mh$ = heif_image_get_component_datatype.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_datatype", x0, component_id);
+            }
+            return (int)mh$.invokeExact(x0, component_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_number_of_components {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_number_of_components");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_number_of_components(const heif_image_handle *)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_number_of_components$descriptor() {
+        return heif_image_handle_get_number_of_components.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_number_of_components(const heif_image_handle *)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_number_of_components$handle() {
+        return heif_image_handle_get_number_of_components.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_number_of_components(const heif_image_handle *)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_number_of_components$address() {
+        return heif_image_handle_get_number_of_components.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint32_t heif_image_handle_get_number_of_components(const heif_image_handle *)
+     * }
+     */
+    public static int heif_image_handle_get_number_of_components(MemorySegment x0) {
+        var mh$ = heif_image_handle_get_number_of_components.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_number_of_components", x0);
+            }
+            return (int)mh$.invokeExact(x0);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_used_component_ids {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_used_component_ids");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_get_used_component_ids(const heif_image_handle *, uint32_t *out_component_ids)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_used_component_ids$descriptor() {
+        return heif_image_handle_get_used_component_ids.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_get_used_component_ids(const heif_image_handle *, uint32_t *out_component_ids)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_used_component_ids$handle() {
+        return heif_image_handle_get_used_component_ids.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_get_used_component_ids(const heif_image_handle *, uint32_t *out_component_ids)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_used_component_ids$address() {
+        return heif_image_handle_get_used_component_ids.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_get_used_component_ids(const heif_image_handle *, uint32_t *out_component_ids)
+     * }
+     */
+    public static void heif_image_handle_get_used_component_ids(MemorySegment x0, MemorySegment out_component_ids) {
+        var mh$ = heif_image_handle_get_used_component_ids.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_used_component_ids", x0, out_component_ids);
+            }
+            mh$.invokeExact(x0, out_component_ids);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_component_type {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_SHORT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_component_type");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint16_t heif_image_handle_get_component_type(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_component_type$descriptor() {
+        return heif_image_handle_get_component_type.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint16_t heif_image_handle_get_component_type(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_component_type$handle() {
+        return heif_image_handle_get_component_type.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint16_t heif_image_handle_get_component_type(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_component_type$address() {
+        return heif_image_handle_get_component_type.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint16_t heif_image_handle_get_component_type(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static short heif_image_handle_get_component_type(MemorySegment x0, int component_id) {
+        var mh$ = heif_image_handle_get_component_type.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_component_type", x0, component_id);
+            }
+            return (short)mh$.invokeExact(x0, component_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_component_bits_per_pixel {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_component_bits_per_pixel");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_component_bits_per_pixel(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_component_bits_per_pixel$descriptor() {
+        return heif_image_handle_get_component_bits_per_pixel.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_component_bits_per_pixel(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_component_bits_per_pixel$handle() {
+        return heif_image_handle_get_component_bits_per_pixel.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int heif_image_handle_get_component_bits_per_pixel(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_component_bits_per_pixel$address() {
+        return heif_image_handle_get_component_bits_per_pixel.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int heif_image_handle_get_component_bits_per_pixel(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static int heif_image_handle_get_component_bits_per_pixel(MemorySegment x0, int component_id) {
+        var mh$ = heif_image_handle_get_component_bits_per_pixel.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_component_bits_per_pixel", x0, component_id);
+            }
+            return (int)mh$.invokeExact(x0, component_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_get_component_datatype {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_component_datatype");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_component_datatype heif_image_handle_get_component_datatype(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_component_datatype$descriptor() {
+        return heif_image_handle_get_component_datatype.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_component_datatype heif_image_handle_get_component_datatype(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_component_datatype$handle() {
+        return heif_image_handle_get_component_datatype.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_component_datatype heif_image_handle_get_component_datatype(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_component_datatype$address() {
+        return heif_image_handle_get_component_datatype.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_component_datatype heif_image_handle_get_component_datatype(const heif_image_handle *, uint32_t component_id)
+     * }
+     */
+    public static int heif_image_handle_get_component_datatype(MemorySegment x0, int component_id) {
+        var mh$ = heif_image_handle_get_component_datatype.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_component_datatype", x0, component_id);
+            }
+            return (int)mh$.invokeExact(x0, component_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_add_component {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_SHORT,
+            heif_h.C_INT,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_add_component");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_add_component(heif_image *image, int width, int height, uint16_t component_type, heif_component_datatype datatype, int bit_depth, uint32_t *out_component_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_add_component$descriptor() {
+        return heif_image_add_component.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_add_component(heif_image *image, int width, int height, uint16_t component_type, heif_component_datatype datatype, int bit_depth, uint32_t *out_component_id)
+     * }
+     */
+    public static MethodHandle heif_image_add_component$handle() {
+        return heif_image_add_component.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_add_component(heif_image *image, int width, int height, uint16_t component_type, heif_component_datatype datatype, int bit_depth, uint32_t *out_component_id)
+     * }
+     */
+    public static MemorySegment heif_image_add_component$address() {
+        return heif_image_add_component.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_add_component(heif_image *image, int width, int height, uint16_t component_type, heif_component_datatype datatype, int bit_depth, uint32_t *out_component_id)
+     * }
+     */
+    public static MemorySegment heif_image_add_component(SegmentAllocator allocator, MemorySegment image, int width, int height, short component_type, int datatype, int bit_depth, MemorySegment out_component_id) {
+        var mh$ = heif_image_add_component.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_add_component", allocator, image, width, height, component_type, datatype, bit_depth, out_component_id);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, image, width, height, component_type, datatype, bit_depth, out_component_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_component_readonly(const heif_image *, uint32_t component_id, size_t *out_stride)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_readonly$descriptor() {
+        return heif_image_get_component_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_component_readonly(const heif_image *, uint32_t component_id, size_t *out_stride)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_readonly$handle() {
+        return heif_image_get_component_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_component_readonly(const heif_image *, uint32_t component_id, size_t *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_readonly$address() {
+        return heif_image_get_component_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const uint8_t *heif_image_get_component_readonly(const heif_image *, uint32_t component_id, size_t *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_readonly(MemorySegment x0, int component_id, MemorySegment out_stride) {
+        var mh$ = heif_image_get_component_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_readonly", x0, component_id, out_stride);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_stride);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_component(heif_image *, uint32_t component_id, size_t *out_stride)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component$descriptor() {
+        return heif_image_get_component.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_component(heif_image *, uint32_t component_id, size_t *out_stride)
+     * }
+     */
+    public static MethodHandle heif_image_get_component$handle() {
+        return heif_image_get_component.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_component(heif_image *, uint32_t component_id, size_t *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_component$address() {
+        return heif_image_get_component.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint8_t *heif_image_get_component(heif_image *, uint32_t component_id, size_t *out_stride)
+     * }
+     */
+    public static MemorySegment heif_image_get_component(MemorySegment x0, int component_id, MemorySegment out_stride) {
+        var mh$ = heif_image_get_component.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component", x0, component_id, out_stride);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_stride);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_uint16_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_uint16_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const uint16_t *heif_image_get_component_uint16_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_uint16_readonly$descriptor() {
+        return heif_image_get_component_uint16_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const uint16_t *heif_image_get_component_uint16_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_uint16_readonly$handle() {
+        return heif_image_get_component_uint16_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const uint16_t *heif_image_get_component_uint16_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint16_readonly$address() {
+        return heif_image_get_component_uint16_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const uint16_t *heif_image_get_component_uint16_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint16_readonly(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_uint16_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_uint16_readonly", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_uint16 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_uint16");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint16_t *heif_image_get_component_uint16(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_uint16$descriptor() {
+        return heif_image_get_component_uint16.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint16_t *heif_image_get_component_uint16(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_uint16$handle() {
+        return heif_image_get_component_uint16.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint16_t *heif_image_get_component_uint16(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint16$address() {
+        return heif_image_get_component_uint16.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint16_t *heif_image_get_component_uint16(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint16(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_uint16.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_uint16", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_uint32_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_uint32_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const uint32_t *heif_image_get_component_uint32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_uint32_readonly$descriptor() {
+        return heif_image_get_component_uint32_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const uint32_t *heif_image_get_component_uint32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_uint32_readonly$handle() {
+        return heif_image_get_component_uint32_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const uint32_t *heif_image_get_component_uint32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint32_readonly$address() {
+        return heif_image_get_component_uint32_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const uint32_t *heif_image_get_component_uint32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint32_readonly(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_uint32_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_uint32_readonly", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_uint32 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_uint32");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint32_t *heif_image_get_component_uint32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_uint32$descriptor() {
+        return heif_image_get_component_uint32.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint32_t *heif_image_get_component_uint32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_uint32$handle() {
+        return heif_image_get_component_uint32.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint32_t *heif_image_get_component_uint32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint32$address() {
+        return heif_image_get_component_uint32.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint32_t *heif_image_get_component_uint32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint32(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_uint32.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_uint32", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_uint64_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_uint64_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const uint64_t *heif_image_get_component_uint64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_uint64_readonly$descriptor() {
+        return heif_image_get_component_uint64_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const uint64_t *heif_image_get_component_uint64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_uint64_readonly$handle() {
+        return heif_image_get_component_uint64_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const uint64_t *heif_image_get_component_uint64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint64_readonly$address() {
+        return heif_image_get_component_uint64_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const uint64_t *heif_image_get_component_uint64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint64_readonly(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_uint64_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_uint64_readonly", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_uint64 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_uint64");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * uint64_t *heif_image_get_component_uint64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_uint64$descriptor() {
+        return heif_image_get_component_uint64.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * uint64_t *heif_image_get_component_uint64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_uint64$handle() {
+        return heif_image_get_component_uint64.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * uint64_t *heif_image_get_component_uint64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint64$address() {
+        return heif_image_get_component_uint64.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * uint64_t *heif_image_get_component_uint64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_uint64(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_uint64.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_uint64", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_int8_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_int8_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const int8_t *heif_image_get_component_int8_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_int8_readonly$descriptor() {
+        return heif_image_get_component_int8_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const int8_t *heif_image_get_component_int8_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_int8_readonly$handle() {
+        return heif_image_get_component_int8_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const int8_t *heif_image_get_component_int8_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int8_readonly$address() {
+        return heif_image_get_component_int8_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const int8_t *heif_image_get_component_int8_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int8_readonly(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_int8_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_int8_readonly", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_int8 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_int8");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int8_t *heif_image_get_component_int8(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_int8$descriptor() {
+        return heif_image_get_component_int8.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int8_t *heif_image_get_component_int8(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_int8$handle() {
+        return heif_image_get_component_int8.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int8_t *heif_image_get_component_int8(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int8$address() {
+        return heif_image_get_component_int8.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int8_t *heif_image_get_component_int8(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int8(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_int8.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_int8", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_int16_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_int16_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const int16_t *heif_image_get_component_int16_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_int16_readonly$descriptor() {
+        return heif_image_get_component_int16_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const int16_t *heif_image_get_component_int16_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_int16_readonly$handle() {
+        return heif_image_get_component_int16_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const int16_t *heif_image_get_component_int16_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int16_readonly$address() {
+        return heif_image_get_component_int16_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const int16_t *heif_image_get_component_int16_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int16_readonly(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_int16_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_int16_readonly", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_int16 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_int16");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int16_t *heif_image_get_component_int16(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_int16$descriptor() {
+        return heif_image_get_component_int16.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int16_t *heif_image_get_component_int16(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_int16$handle() {
+        return heif_image_get_component_int16.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int16_t *heif_image_get_component_int16(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int16$address() {
+        return heif_image_get_component_int16.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int16_t *heif_image_get_component_int16(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int16(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_int16.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_int16", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_int32_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_int32_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const int32_t *heif_image_get_component_int32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_int32_readonly$descriptor() {
+        return heif_image_get_component_int32_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const int32_t *heif_image_get_component_int32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_int32_readonly$handle() {
+        return heif_image_get_component_int32_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const int32_t *heif_image_get_component_int32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int32_readonly$address() {
+        return heif_image_get_component_int32_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const int32_t *heif_image_get_component_int32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int32_readonly(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_int32_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_int32_readonly", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_int32 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_int32");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int32_t *heif_image_get_component_int32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_int32$descriptor() {
+        return heif_image_get_component_int32.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int32_t *heif_image_get_component_int32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_int32$handle() {
+        return heif_image_get_component_int32.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int32_t *heif_image_get_component_int32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int32$address() {
+        return heif_image_get_component_int32.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int32_t *heif_image_get_component_int32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int32(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_int32.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_int32", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_int64_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_int64_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const int64_t *heif_image_get_component_int64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_int64_readonly$descriptor() {
+        return heif_image_get_component_int64_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const int64_t *heif_image_get_component_int64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_int64_readonly$handle() {
+        return heif_image_get_component_int64_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const int64_t *heif_image_get_component_int64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int64_readonly$address() {
+        return heif_image_get_component_int64_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const int64_t *heif_image_get_component_int64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int64_readonly(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_int64_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_int64_readonly", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_int64 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_int64");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int64_t *heif_image_get_component_int64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_int64$descriptor() {
+        return heif_image_get_component_int64.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int64_t *heif_image_get_component_int64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_int64$handle() {
+        return heif_image_get_component_int64.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int64_t *heif_image_get_component_int64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int64$address() {
+        return heif_image_get_component_int64.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int64_t *heif_image_get_component_int64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_int64(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_int64.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_int64", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_float32_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_float32_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const float *heif_image_get_component_float32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_float32_readonly$descriptor() {
+        return heif_image_get_component_float32_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const float *heif_image_get_component_float32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_float32_readonly$handle() {
+        return heif_image_get_component_float32_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const float *heif_image_get_component_float32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_float32_readonly$address() {
+        return heif_image_get_component_float32_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const float *heif_image_get_component_float32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_float32_readonly(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_float32_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_float32_readonly", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_float32 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_float32");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * float *heif_image_get_component_float32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_float32$descriptor() {
+        return heif_image_get_component_float32.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * float *heif_image_get_component_float32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_float32$handle() {
+        return heif_image_get_component_float32.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * float *heif_image_get_component_float32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_float32$address() {
+        return heif_image_get_component_float32.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * float *heif_image_get_component_float32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_float32(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_float32.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_float32", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_float64_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_float64_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const double *heif_image_get_component_float64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_float64_readonly$descriptor() {
+        return heif_image_get_component_float64_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const double *heif_image_get_component_float64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_float64_readonly$handle() {
+        return heif_image_get_component_float64_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const double *heif_image_get_component_float64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_float64_readonly$address() {
+        return heif_image_get_component_float64_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const double *heif_image_get_component_float64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_float64_readonly(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_float64_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_float64_readonly", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_float64 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_float64");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * double *heif_image_get_component_float64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_float64$descriptor() {
+        return heif_image_get_component_float64.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * double *heif_image_get_component_float64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_float64$handle() {
+        return heif_image_get_component_float64.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * double *heif_image_get_component_float64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_float64$address() {
+        return heif_image_get_component_float64.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * double *heif_image_get_component_float64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_float64(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_float64.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_float64", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_complex32_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_complex32_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const heif_complex32 *heif_image_get_component_complex32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_complex32_readonly$descriptor() {
+        return heif_image_get_component_complex32_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const heif_complex32 *heif_image_get_component_complex32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_complex32_readonly$handle() {
+        return heif_image_get_component_complex32_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const heif_complex32 *heif_image_get_component_complex32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_complex32_readonly$address() {
+        return heif_image_get_component_complex32_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const heif_complex32 *heif_image_get_component_complex32_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_complex32_readonly(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_complex32_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_complex32_readonly", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_complex32 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_complex32");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_complex32 *heif_image_get_component_complex32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_complex32$descriptor() {
+        return heif_image_get_component_complex32.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_complex32 *heif_image_get_component_complex32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_complex32$handle() {
+        return heif_image_get_component_complex32.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_complex32 *heif_image_get_component_complex32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_complex32$address() {
+        return heif_image_get_component_complex32.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_complex32 *heif_image_get_component_complex32(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_complex32(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_complex32.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_complex32", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_complex64_readonly {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_complex64_readonly");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * const heif_complex64 *heif_image_get_component_complex64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_complex64_readonly$descriptor() {
+        return heif_image_get_component_complex64_readonly.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * const heif_complex64 *heif_image_get_component_complex64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_complex64_readonly$handle() {
+        return heif_image_get_component_complex64_readonly.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * const heif_complex64 *heif_image_get_component_complex64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_complex64_readonly$address() {
+        return heif_image_get_component_complex64_readonly.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * const heif_complex64 *heif_image_get_component_complex64_readonly(const heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_complex64_readonly(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_complex64_readonly.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_complex64_readonly", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_component_complex64 {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_POINTER,
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_component_complex64");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_complex64 *heif_image_get_component_complex64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_component_complex64$descriptor() {
+        return heif_image_get_component_complex64.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_complex64 *heif_image_get_component_complex64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MethodHandle heif_image_get_component_complex64$handle() {
+        return heif_image_get_component_complex64.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_complex64 *heif_image_get_component_complex64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_complex64$address() {
+        return heif_image_get_component_complex64.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_complex64 *heif_image_get_component_complex64(heif_image *, uint32_t component_id, size_t *out_row_elements)
+     * }
+     */
+    public static MemorySegment heif_image_get_component_complex64(MemorySegment x0, int component_id, MemorySegment out_row_elements) {
+        var mh$ = heif_image_get_component_complex64.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_component_complex64", x0, component_id, out_row_elements);
+            }
+            return (MemorySegment)mh$.invokeExact(x0, component_id, out_row_elements);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_set_gimi_component_content_id {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_error.layout(),
+            heif_h.C_POINTER,
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_set_gimi_component_content_id");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_error heif_image_set_gimi_component_content_id(heif_image *, uint32_t component_id, const char *content_id)
+     * }
+     */
+    public static FunctionDescriptor heif_image_set_gimi_component_content_id$descriptor() {
+        return heif_image_set_gimi_component_content_id.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_error heif_image_set_gimi_component_content_id(heif_image *, uint32_t component_id, const char *content_id)
+     * }
+     */
+    public static MethodHandle heif_image_set_gimi_component_content_id$handle() {
+        return heif_image_set_gimi_component_content_id.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_error heif_image_set_gimi_component_content_id(heif_image *, uint32_t component_id, const char *content_id)
+     * }
+     */
+    public static MemorySegment heif_image_set_gimi_component_content_id$address() {
+        return heif_image_set_gimi_component_content_id.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_error heif_image_set_gimi_component_content_id(heif_image *, uint32_t component_id, const char *content_id)
+     * }
+     */
+    public static MemorySegment heif_image_set_gimi_component_content_id(SegmentAllocator allocator, MemorySegment x0, int component_id, MemorySegment content_id) {
+        var mh$ = heif_image_set_gimi_component_content_id.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_set_gimi_component_content_id", allocator, x0, component_id, content_id);
+            }
+            return (MemorySegment)mh$.invokeExact(allocator, x0, component_id, content_id);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    private static final int heif_omaf_image_projection_equirectangular = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_omaf_image_projection.heif_omaf_image_projection_equirectangular = 0
+     * }
+     */
+    public static int heif_omaf_image_projection_equirectangular() {
+        return heif_omaf_image_projection_equirectangular;
+    }
+    private static final int heif_omaf_image_projection_cube_map = (int)1L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_omaf_image_projection.heif_omaf_image_projection_cube_map = 1
+     * }
+     */
+    public static int heif_omaf_image_projection_cube_map() {
+        return heif_omaf_image_projection_cube_map;
+    }
+    private static final int heif_omaf_image_projection_flat = (int)255L;
+    /**
+     * {@snippet lang=c :
+     * enum heif_omaf_image_projection.heif_omaf_image_projection_flat = 255
+     * }
+     */
+    public static int heif_omaf_image_projection_flat() {
+        return heif_omaf_image_projection_flat;
+    }
+
+    private static class heif_image_handle_get_omaf_image_projection {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_get_omaf_image_projection");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_omaf_image_projection heif_image_handle_get_omaf_image_projection(const heif_image_handle *handle)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_get_omaf_image_projection$descriptor() {
+        return heif_image_handle_get_omaf_image_projection.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_omaf_image_projection heif_image_handle_get_omaf_image_projection(const heif_image_handle *handle)
+     * }
+     */
+    public static MethodHandle heif_image_handle_get_omaf_image_projection$handle() {
+        return heif_image_handle_get_omaf_image_projection.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_omaf_image_projection heif_image_handle_get_omaf_image_projection(const heif_image_handle *handle)
+     * }
+     */
+    public static MemorySegment heif_image_handle_get_omaf_image_projection$address() {
+        return heif_image_handle_get_omaf_image_projection.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_omaf_image_projection heif_image_handle_get_omaf_image_projection(const heif_image_handle *handle)
+     * }
+     */
+    public static int heif_image_handle_get_omaf_image_projection(MemorySegment handle) {
+        var mh$ = heif_image_handle_get_omaf_image_projection.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_get_omaf_image_projection", handle);
+            }
+            return (int)mh$.invokeExact(handle);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_handle_set_omaf_image_projection {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_handle_set_omaf_image_projection");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_omaf_image_projection(heif_image_handle *handle, heif_omaf_image_projection image_projection)
+     * }
+     */
+    public static FunctionDescriptor heif_image_handle_set_omaf_image_projection$descriptor() {
+        return heif_image_handle_set_omaf_image_projection.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_omaf_image_projection(heif_image_handle *handle, heif_omaf_image_projection image_projection)
+     * }
+     */
+    public static MethodHandle heif_image_handle_set_omaf_image_projection$handle() {
+        return heif_image_handle_set_omaf_image_projection.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_handle_set_omaf_image_projection(heif_image_handle *handle, heif_omaf_image_projection image_projection)
+     * }
+     */
+    public static MemorySegment heif_image_handle_set_omaf_image_projection$address() {
+        return heif_image_handle_set_omaf_image_projection.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_handle_set_omaf_image_projection(heif_image_handle *handle, heif_omaf_image_projection image_projection)
+     * }
+     */
+    public static void heif_image_handle_set_omaf_image_projection(MemorySegment handle, int image_projection) {
+        var mh$ = heif_image_handle_set_omaf_image_projection.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_handle_set_omaf_image_projection", handle, image_projection);
+            }
+            mh$.invokeExact(handle, image_projection);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_get_omaf_image_projection {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_get_omaf_image_projection");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * heif_omaf_image_projection heif_image_get_omaf_image_projection(const heif_image *image)
+     * }
+     */
+    public static FunctionDescriptor heif_image_get_omaf_image_projection$descriptor() {
+        return heif_image_get_omaf_image_projection.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * heif_omaf_image_projection heif_image_get_omaf_image_projection(const heif_image *image)
+     * }
+     */
+    public static MethodHandle heif_image_get_omaf_image_projection$handle() {
+        return heif_image_get_omaf_image_projection.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * heif_omaf_image_projection heif_image_get_omaf_image_projection(const heif_image *image)
+     * }
+     */
+    public static MemorySegment heif_image_get_omaf_image_projection$address() {
+        return heif_image_get_omaf_image_projection.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * heif_omaf_image_projection heif_image_get_omaf_image_projection(const heif_image *image)
+     * }
+     */
+    public static int heif_image_get_omaf_image_projection(MemorySegment image) {
+        var mh$ = heif_image_get_omaf_image_projection.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_get_omaf_image_projection", image);
+            }
+            return (int)mh$.invokeExact(image);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class heif_image_set_omaf_image_projection {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.ofVoid(
+            heif_h.C_POINTER,
+            heif_h.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("heif_image_set_omaf_image_projection");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * void heif_image_set_omaf_image_projection(heif_image *image, heif_omaf_image_projection image_projection)
+     * }
+     */
+    public static FunctionDescriptor heif_image_set_omaf_image_projection$descriptor() {
+        return heif_image_set_omaf_image_projection.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * void heif_image_set_omaf_image_projection(heif_image *image, heif_omaf_image_projection image_projection)
+     * }
+     */
+    public static MethodHandle heif_image_set_omaf_image_projection$handle() {
+        return heif_image_set_omaf_image_projection.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * void heif_image_set_omaf_image_projection(heif_image *image, heif_omaf_image_projection image_projection)
+     * }
+     */
+    public static MemorySegment heif_image_set_omaf_image_projection$address() {
+        return heif_image_set_omaf_image_projection.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * void heif_image_set_omaf_image_projection(heif_image *image, heif_omaf_image_projection image_projection)
+     * }
+     */
+    public static void heif_image_set_omaf_image_projection(MemorySegment image, int image_projection) {
+        var mh$ = heif_image_set_omaf_image_projection.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("heif_image_set_omaf_image_projection", image, image_projection);
+            }
+            mh$.invokeExact(image, image_projection);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+    private static final int LIBHEIF_NUMERIC_VERSION = (int)18286336L;
+    /**
+     * {@snippet lang=c :
+     * #define LIBHEIF_NUMERIC_VERSION 18286336
      * }
      */
     public static int LIBHEIF_NUMERIC_VERSION() {
@@ -8523,33 +19576,27 @@ public class heif_h {
     }
     /**
      * {@snippet lang=c :
-     * #define LIBHEIF_VERSION "1.12.0"
+     * #define LIBHEIF_VERSION "1.23.7"
      * }
      */
     public static MemorySegment LIBHEIF_VERSION() {
         class Holder {
             static final MemorySegment LIBHEIF_VERSION
-                = heif_h.LIBRARY_ARENA.allocateFrom("1.12.0");
+                = heif_h.LIBRARY_ARENA.allocateFrom("1.23.7");
         }
         return Holder.LIBHEIF_VERSION;
     }
-    private static final int LIBHEIF_AUX_IMAGE_FILTER_OMIT_ALPHA = (int)2L;
     /**
      * {@snippet lang=c :
-     * #define LIBHEIF_AUX_IMAGE_FILTER_OMIT_ALPHA 2
+     * #define LIBHEIF_PLUGIN_DIRECTORY "/opt/homebrew/lib/libheif"
      * }
      */
-    public static int LIBHEIF_AUX_IMAGE_FILTER_OMIT_ALPHA() {
-        return LIBHEIF_AUX_IMAGE_FILTER_OMIT_ALPHA;
-    }
-    private static final int LIBHEIF_AUX_IMAGE_FILTER_OMIT_DEPTH = (int)4L;
-    /**
-     * {@snippet lang=c :
-     * #define LIBHEIF_AUX_IMAGE_FILTER_OMIT_DEPTH 4
-     * }
-     */
-    public static int LIBHEIF_AUX_IMAGE_FILTER_OMIT_DEPTH() {
-        return LIBHEIF_AUX_IMAGE_FILTER_OMIT_DEPTH;
+    public static MemorySegment LIBHEIF_PLUGIN_DIRECTORY() {
+        class Holder {
+            static final MemorySegment LIBHEIF_PLUGIN_DIRECTORY
+                = heif_h.LIBRARY_ARENA.allocateFrom("/opt/homebrew/lib/libheif");
+        }
+        return Holder.LIBHEIF_PLUGIN_DIRECTORY;
     }
     private static final int heif_chroma_interleaved_24bit = (int)10L;
     /**
@@ -8568,6 +19615,492 @@ public class heif_h {
      */
     public static int heif_chroma_interleaved_32bit() {
         return heif_chroma_interleaved_32bit;
+    }
+    private static final int heif_chroma_monochrome = (int)0L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_chroma_monochrome 0
+     * }
+     */
+    public static int heif_chroma_monochrome() {
+        return heif_chroma_monochrome;
+    }
+    private static final int heif_colorspace_nonvisual = (int)3L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_colorspace_nonvisual 3
+     * }
+     */
+    public static int heif_colorspace_nonvisual() {
+        return heif_colorspace_nonvisual;
+    }
+    private static final int heif_brand2_heic = (int)1751476579L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_heic 1751476579
+     * }
+     */
+    public static int heif_brand2_heic() {
+        return heif_brand2_heic;
+    }
+    private static final int heif_brand2_heix = (int)1751476600L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_heix 1751476600
+     * }
+     */
+    public static int heif_brand2_heix() {
+        return heif_brand2_heix;
+    }
+    private static final int heif_brand2_hevc = (int)1751479907L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_hevc 1751479907
+     * }
+     */
+    public static int heif_brand2_hevc() {
+        return heif_brand2_hevc;
+    }
+    private static final int heif_brand2_hevx = (int)1751479928L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_hevx 1751479928
+     * }
+     */
+    public static int heif_brand2_hevx() {
+        return heif_brand2_hevx;
+    }
+    private static final int heif_brand2_heim = (int)1751476589L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_heim 1751476589
+     * }
+     */
+    public static int heif_brand2_heim() {
+        return heif_brand2_heim;
+    }
+    private static final int heif_brand2_heis = (int)1751476595L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_heis 1751476595
+     * }
+     */
+    public static int heif_brand2_heis() {
+        return heif_brand2_heis;
+    }
+    private static final int heif_brand2_hevm = (int)1751479917L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_hevm 1751479917
+     * }
+     */
+    public static int heif_brand2_hevm() {
+        return heif_brand2_hevm;
+    }
+    private static final int heif_brand2_hevs = (int)1751479923L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_hevs 1751479923
+     * }
+     */
+    public static int heif_brand2_hevs() {
+        return heif_brand2_hevs;
+    }
+    private static final int heif_brand2_avif = (int)1635150182L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_avif 1635150182
+     * }
+     */
+    public static int heif_brand2_avif() {
+        return heif_brand2_avif;
+    }
+    private static final int heif_brand2_avis = (int)1635150195L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_avis 1635150195
+     * }
+     */
+    public static int heif_brand2_avis() {
+        return heif_brand2_avis;
+    }
+    private static final int heif_brand2_mif1 = (int)1835623985L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_mif1 1835623985
+     * }
+     */
+    public static int heif_brand2_mif1() {
+        return heif_brand2_mif1;
+    }
+    private static final int heif_brand2_mif2 = (int)1835623986L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_mif2 1835623986
+     * }
+     */
+    public static int heif_brand2_mif2() {
+        return heif_brand2_mif2;
+    }
+    private static final int heif_brand2_mif3 = (int)1835623987L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_mif3 1835623987
+     * }
+     */
+    public static int heif_brand2_mif3() {
+        return heif_brand2_mif3;
+    }
+    private static final int heif_brand2_msf1 = (int)1836279345L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_msf1 1836279345
+     * }
+     */
+    public static int heif_brand2_msf1() {
+        return heif_brand2_msf1;
+    }
+    private static final int heif_brand2_vvic = (int)1987471715L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_vvic 1987471715
+     * }
+     */
+    public static int heif_brand2_vvic() {
+        return heif_brand2_vvic;
+    }
+    private static final int heif_brand2_vvis = (int)1987471731L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_vvis 1987471731
+     * }
+     */
+    public static int heif_brand2_vvis() {
+        return heif_brand2_vvis;
+    }
+    private static final int heif_brand2_evbi = (int)1702257257L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_evbi 1702257257
+     * }
+     */
+    public static int heif_brand2_evbi() {
+        return heif_brand2_evbi;
+    }
+    private static final int heif_brand2_evmi = (int)1702260073L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_evmi 1702260073
+     * }
+     */
+    public static int heif_brand2_evmi() {
+        return heif_brand2_evmi;
+    }
+    private static final int heif_brand2_evbs = (int)1702257267L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_evbs 1702257267
+     * }
+     */
+    public static int heif_brand2_evbs() {
+        return heif_brand2_evbs;
+    }
+    private static final int heif_brand2_evms = (int)1702260083L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_evms 1702260083
+     * }
+     */
+    public static int heif_brand2_evms() {
+        return heif_brand2_evms;
+    }
+    private static final int heif_brand2_jpeg = (int)1785750887L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_jpeg 1785750887
+     * }
+     */
+    public static int heif_brand2_jpeg() {
+        return heif_brand2_jpeg;
+    }
+    private static final int heif_brand2_jpgs = (int)1785751411L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_jpgs 1785751411
+     * }
+     */
+    public static int heif_brand2_jpgs() {
+        return heif_brand2_jpgs;
+    }
+    private static final int heif_brand2_j2ki = (int)1781689193L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_j2ki 1781689193
+     * }
+     */
+    public static int heif_brand2_j2ki() {
+        return heif_brand2_j2ki;
+    }
+    private static final int heif_brand2_j2is = (int)1781688691L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_j2is 1781688691
+     * }
+     */
+    public static int heif_brand2_j2is() {
+        return heif_brand2_j2is;
+    }
+    private static final int heif_brand2_miaf = (int)1835622758L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_miaf 1835622758
+     * }
+     */
+    public static int heif_brand2_miaf() {
+        return heif_brand2_miaf;
+    }
+    private static final int heif_brand2_1pic = (int)829450595L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_1pic 829450595
+     * }
+     */
+    public static int heif_brand2_1pic() {
+        return heif_brand2_1pic;
+    }
+    private static final int heif_brand2_avci = (int)1635148649L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_avci 1635148649
+     * }
+     */
+    public static int heif_brand2_avci() {
+        return heif_brand2_avci;
+    }
+    private static final int heif_brand2_avcs = (int)1635148659L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_avcs 1635148659
+     * }
+     */
+    public static int heif_brand2_avcs() {
+        return heif_brand2_avcs;
+    }
+    private static final int heif_brand2_unif = (int)1970170214L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_unif 1970170214
+     * }
+     */
+    public static int heif_brand2_unif() {
+        return heif_brand2_unif;
+    }
+    private static final int heif_brand2_iso8 = (int)1769172792L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_iso8 1769172792
+     * }
+     */
+    public static int heif_brand2_iso8() {
+        return heif_brand2_iso8;
+    }
+    private static final int heif_brand2_isom = (int)1769172845L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_isom 1769172845
+     * }
+     */
+    public static int heif_brand2_isom() {
+        return heif_brand2_isom;
+    }
+    private static final int heif_brand2_mp41 = (int)1836069937L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_mp41 1836069937
+     * }
+     */
+    public static int heif_brand2_mp41() {
+        return heif_brand2_mp41;
+    }
+    private static final int heif_brand2_mp42 = (int)1836069938L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_brand2_mp42 1836069938
+     * }
+     */
+    public static int heif_brand2_mp42() {
+        return heif_brand2_mp42;
+    }
+    private static final long LIBHEIF_AUX_IMAGE_FILTER_OMIT_ALPHA = 2L;
+    /**
+     * {@snippet lang=c :
+     * #define LIBHEIF_AUX_IMAGE_FILTER_OMIT_ALPHA 2
+     * }
+     */
+    public static long LIBHEIF_AUX_IMAGE_FILTER_OMIT_ALPHA() {
+        return LIBHEIF_AUX_IMAGE_FILTER_OMIT_ALPHA;
+    }
+    private static final long LIBHEIF_AUX_IMAGE_FILTER_OMIT_DEPTH = 4L;
+    /**
+     * {@snippet lang=c :
+     * #define LIBHEIF_AUX_IMAGE_FILTER_OMIT_DEPTH 4
+     * }
+     */
+    public static long LIBHEIF_AUX_IMAGE_FILTER_OMIT_DEPTH() {
+        return LIBHEIF_AUX_IMAGE_FILTER_OMIT_DEPTH;
+    }
+    private static final int heif_entity_group_altr = (int)1634497650L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_altr 1634497650
+     * }
+     */
+    public static int heif_entity_group_altr() {
+        return heif_entity_group_altr;
+    }
+    private static final int heif_entity_group_pymd = (int)1887006052L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_pymd 1887006052
+     * }
+     */
+    public static int heif_entity_group_pymd() {
+        return heif_entity_group_pymd;
+    }
+    private static final int heif_entity_group_eqiv = (int)1701931382L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_eqiv 1701931382
+     * }
+     */
+    public static int heif_entity_group_eqiv() {
+        return heif_entity_group_eqiv;
+    }
+    private static final int heif_entity_group_brst = (int)1651667828L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_brst 1651667828
+     * }
+     */
+    public static int heif_entity_group_brst() {
+        return heif_entity_group_brst;
+    }
+    private static final int heif_entity_group_tsyn = (int)1953724782L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_tsyn 1953724782
+     * }
+     */
+    public static int heif_entity_group_tsyn() {
+        return heif_entity_group_tsyn;
+    }
+    private static final int heif_entity_group_ster = (int)1937007986L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_ster 1937007986
+     * }
+     */
+    public static int heif_entity_group_ster() {
+        return heif_entity_group_ster;
+    }
+    private static final int heif_entity_group_stem = (int)1937007981L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_stem 1937007981
+     * }
+     */
+    public static int heif_entity_group_stem() {
+        return heif_entity_group_stem;
+    }
+    private static final int heif_entity_group_aebr = (int)1634034290L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_aebr 1634034290
+     * }
+     */
+    public static int heif_entity_group_aebr() {
+        return heif_entity_group_aebr;
+    }
+    private static final int heif_entity_group_wbbr = (int)2002936434L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_wbbr 2002936434
+     * }
+     */
+    public static int heif_entity_group_wbbr() {
+        return heif_entity_group_wbbr;
+    }
+    private static final int heif_entity_group_fobr = (int)1718575730L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_fobr 1718575730
+     * }
+     */
+    public static int heif_entity_group_fobr() {
+        return heif_entity_group_fobr;
+    }
+    private static final int heif_entity_group_afbr = (int)1634099826L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_afbr 1634099826
+     * }
+     */
+    public static int heif_entity_group_afbr() {
+        return heif_entity_group_afbr;
+    }
+    private static final int heif_entity_group_dobr = (int)1685021298L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_dobr 1685021298
+     * }
+     */
+    public static int heif_entity_group_dobr() {
+        return heif_entity_group_dobr;
+    }
+    private static final int heif_entity_group_albc = (int)1634493027L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_albc 1634493027
+     * }
+     */
+    public static int heif_entity_group_albc() {
+        return heif_entity_group_albc;
+    }
+    private static final int heif_entity_group_favc = (int)1717663331L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_favc 1717663331
+     * }
+     */
+    public static int heif_entity_group_favc() {
+        return heif_entity_group_favc;
+    }
+    private static final int heif_entity_group_pano = (int)1885433455L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_pano 1885433455
+     * }
+     */
+    public static int heif_entity_group_pano() {
+        return heif_entity_group_pano;
+    }
+    private static final int heif_entity_group_slid = (int)1936484708L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_slid 1936484708
+     * }
+     */
+    public static int heif_entity_group_slid() {
+        return heif_entity_group_slid;
+    }
+    private static final int heif_entity_group_prgr = (int)1886545778L;
+    /**
+     * {@snippet lang=c :
+     * #define heif_entity_group_prgr 1886545778
+     * }
+     */
+    public static int heif_entity_group_prgr() {
+        return heif_entity_group_prgr;
     }
 }
 

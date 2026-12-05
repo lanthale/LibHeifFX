@@ -12,6 +12,7 @@ import com.sun.javafx.iio.ImageStorage;
 import com.sun.javafx.iio.common.ImageLoaderImpl;
 import com.sun.javafx.iio.common.ImageTools;
 import java.io.ByteArrayOutputStream;
+import org.libheifjava.LibheifImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -40,7 +41,7 @@ public class HEIFImageLoader extends ImageLoaderImpl {
         }
         this.input = input;
         this.dimensionProvider = dimensionProvider;
-        libheif = new LibheifImage(this);
+        libheif = new LibheifImage();
     }
 
     @Override

@@ -16,7 +16,7 @@ import static java.lang.foreign.MemoryLayout.PathElement.*;
  * {@snippet lang=c :
  * struct heif_writer {
  *     int writer_api_version;
- *     struct heif_error (*write)(struct heif_context *, const void *, size_t, void *);
+ *     heif_error (*write)(heif_context *, const void *, size_t, void *);
  * }
  * }
  */
@@ -51,7 +51,7 @@ public class heif_writer {
         return writer_api_version$LAYOUT;
     }
 
-    private static final long writer_api_version$OFFSET = 0;
+    private static final long writer_api_version$OFFSET = $LAYOUT.byteOffset(groupElement("writer_api_version"));
 
     /**
      * Offset for field:
@@ -85,12 +85,12 @@ public class heif_writer {
 
     /**
      * {@snippet lang=c :
-     * struct heif_error (*write)(struct heif_context *, const void *, size_t, void *)
+     * heif_error (*write)(heif_context *, const void *, size_t, void *)
      * }
      */
-    public static class write {
+    public final static class write {
 
-        write() {
+        private write() {
             // Should not be called directly
         }
 
@@ -105,7 +105,7 @@ public class heif_writer {
             heif_error.layout(),
             heif_h.C_POINTER,
             heif_h.C_POINTER,
-            heif_h.C_LONG_LONG,
+            heif_h.C_LONG,
             heif_h.C_POINTER
         );
 
@@ -131,9 +131,11 @@ public class heif_writer {
         /**
          * Invoke the upcall stub {@code funcPtr}, with given parameters
          */
-        public static MemorySegment invoke(MemorySegment funcPtr, SegmentAllocator alloc,MemorySegment _x0, MemorySegment _x1, long _x2, MemorySegment _x3) {
+        public static MemorySegment invoke(MemorySegment funcPtr, SegmentAllocator alloc, MemorySegment _x0, MemorySegment _x1, long _x2, MemorySegment _x3) {
             try {
                 return (MemorySegment) DOWN$MH.invokeExact(funcPtr, alloc, _x0, _x1, _x2, _x3);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
             } catch (Throwable ex$) {
                 throw new AssertionError("should not reach here", ex$);
             }
@@ -145,19 +147,19 @@ public class heif_writer {
     /**
      * Layout for field:
      * {@snippet lang=c :
-     * struct heif_error (*write)(struct heif_context *, const void *, size_t, void *)
+     * heif_error (*write)(heif_context *, const void *, size_t, void *)
      * }
      */
     public static final AddressLayout write$layout() {
         return write$LAYOUT;
     }
 
-    private static final long write$OFFSET = 8;
+    private static final long write$OFFSET = $LAYOUT.byteOffset(groupElement("write"));
 
     /**
      * Offset for field:
      * {@snippet lang=c :
-     * struct heif_error (*write)(struct heif_context *, const void *, size_t, void *)
+     * heif_error (*write)(heif_context *, const void *, size_t, void *)
      * }
      */
     public static final long write$offset() {
@@ -167,7 +169,7 @@ public class heif_writer {
     /**
      * Getter for field:
      * {@snippet lang=c :
-     * struct heif_error (*write)(struct heif_context *, const void *, size_t, void *)
+     * heif_error (*write)(heif_context *, const void *, size_t, void *)
      * }
      */
     public static MemorySegment write(MemorySegment struct) {
@@ -177,7 +179,7 @@ public class heif_writer {
     /**
      * Setter for field:
      * {@snippet lang=c :
-     * struct heif_error (*write)(struct heif_context *, const void *, size_t, void *)
+     * heif_error (*write)(heif_context *, const void *, size_t, void *)
      * }
      */
     public static void write(MemorySegment struct, MemorySegment fieldValue) {
@@ -198,31 +200,31 @@ public class heif_writer {
     public static long sizeof() { return layout().byteSize(); }
 
     /**
-     * Allocate a segment of size @code layout().byteSize()} using {@code allocator}
+     * Allocate a segment of size {@code layout().byteSize()} using {@code allocator}
      */
     public static MemorySegment allocate(SegmentAllocator allocator) {
         return allocator.allocate(layout());
     }
 
     /**
-     * Allocate an array of size @code elementCount} using {@code allocator}.
-     * The returned segment has size @code elementCount * layout().byteSize()}.
+     * Allocate an array of size {@code elementCount} using {@code allocator}.
+     * The returned segment has size {@code elementCount * layout().byteSize()}.
      */
     public static MemorySegment allocateArray(long elementCount, SegmentAllocator allocator) {
         return allocator.allocate(MemoryLayout.sequenceLayout(elementCount, layout()));
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, Arena arena, Consumer<MemorySegment> cleanup) {
         return reinterpret(addr, 1, arena, cleanup);
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code elementCount * layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code elementCount * layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, long elementCount, Arena arena, Consumer<MemorySegment> cleanup) {
         return addr.reinterpret(layout().byteSize() * elementCount, arena, cleanup);

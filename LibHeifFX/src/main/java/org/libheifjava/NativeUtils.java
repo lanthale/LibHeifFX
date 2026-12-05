@@ -21,10 +21,13 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package org.libheiffx;
+package org.libheifjava;
 
 import java.io.*;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileSystemNotFoundException;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.ProviderNotFoundException;
@@ -51,6 +54,7 @@ public class NativeUtils {
      */
     private static final int MIN_PREFIX_LENGTH = 3;
     public static final String NATIVE_FOLDER_PATH_PREFIX = "nativeutils";
+    public static final String DEFAULT_FOLDER_PREFIX = "libheiffx-";
 
     /**
      * Temporary directory which will contain the DLLs.
@@ -66,8 +70,9 @@ public class NativeUtils {
     /**
      * Loads library from current JAR archive
      *
-     * The file from JAR is copied into system temporary directory and then
-     * loaded.The temporary file is deleted after exiting. Method uses String as
+     * The file from JAR is copied into the given directory (only if it is
+     * missing or different) and the paths are returned; the files are kept
+     * for the next start. Method uses String as
      * filename because the pathname is "abstract", not system-dependent.
      *
      * @param tempDir Directory where to place the lib files. On OSX it is no
@@ -117,23 +122,84 @@ public class NativeUtils {
         String[] nativeLibs = new String[path.length];
         for (int i = 0; i < path.length; i++) {
             String part = path[i];
-            String filenm = new File(part).getName();
-            File temp = new File(temporaryDir, filenm);
-            try (InputStream is = NativeUtils.class.getResourceAsStream(part)) {
-                Files.copy(is, temp.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                nativeLibs[i] = temp.toString();
-            } catch (IOException e) {
-                Logger.getLogger(NativeUtils.class.getName()).log(Level.SEVERE, null, "Cannot access lib " + part + "!");
-                temp.delete();
-                throw e;
-            } catch (NullPointerException e) {
-                Logger.getLogger(NativeUtils.class.getName()).log(Level.SEVERE, null, "Cannot find lib " + part + "!");
-                temp.delete();
-                throw new FileNotFoundException("File " + part + " was not found inside JAR.");
-            }
+            File target = new File(temporaryDir, new File(part).getName());
+            extractIfChanged(part, target);
+            nativeLibs[i] = target.toString();
         }
         Logger.getLogger(NativeUtils.class.getName()).log(Level.FINEST, null, "Extracting native lib to " + tempDir + "...finished");
         return nativeLibs;
+    }
+
+    /**
+     * Default directory for the native libs if no directory is given:
+     * ${java.io.tmpdir}/libheiffx-&lt;version&gt;. The directory is reused by
+     * every start, so the libs are extracted only once per version.
+     *
+     * @param version version of the native libs (part of the directory name)
+     * @return the directory (not yet created)
+     */
+    public static File defaultDirectory(String version) {
+        return new File(System.getProperty("java.io.tmpdir"), DEFAULT_FOLDER_PREFIX + version);
+    }
+
+    /**
+     * Removes the empty directories "nativeutils*" (and their empty
+     * "plugins" sub directory) left in the temp directory by older versions,
+     * which created a new directory on every start. Non empty directories are
+     * never touched.
+     */
+    public static void cleanupLegacyTempDirectories() {
+        File tmp = new File(System.getProperty("java.io.tmpdir"));
+        File[] dirs = tmp.listFiles((dir, name) -> name.startsWith(NATIVE_FOLDER_PATH_PREFIX));
+        if (dirs == null) {
+            return;
+        }
+        for (File dir : dirs) {
+            if (dir.isDirectory()) {
+                new File(dir, "plugins").delete(); // only succeeds if empty
+                dir.delete(); // only succeeds if empty
+            }
+        }
+    }
+
+    /**
+     * Copies the resource to the target file, but only if the file is missing
+     * or has a different content. The file is written to a temporary file in
+     * the same directory first and then renamed, so a concurrently starting
+     * process never sees a half written lib. An unchanged lib is never
+     * rewritten, which is important on Windows where a lib loaded by another
+     * running process is locked.
+     */
+    private static void extractIfChanged(String resource, File target) throws IOException {
+        byte[] content;
+        try (InputStream is = NativeUtils.class.getResourceAsStream(resource)) {
+            if (is == null) {
+                Logger.getLogger(NativeUtils.class.getName()).log(Level.SEVERE, "Cannot find lib {0}!", resource);
+                throw new FileNotFoundException("File " + resource + " was not found inside JAR.");
+            }
+            content = is.readAllBytes();
+        }
+        Path targetPath = target.toPath();
+        if (Files.isRegularFile(targetPath) && Files.size(targetPath) == content.length
+                && Arrays.equals(Files.readAllBytes(targetPath), content)) {
+            return; // already extracted by an earlier start
+        }
+        Path tmp = Files.createTempFile(targetPath.getParent(), target.getName() + ".", ".tmp");
+        try {
+            Files.write(tmp, content);
+            try {
+                Files.move(tmp, targetPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(tmp, targetPath, StandardCopyOption.REPLACE_EXISTING);
+            }
+            Logger.getLogger(NativeUtils.class.getName()).log(Level.FINE, "Extracted native lib {0}", target);
+        } catch (IOException e) {
+            Logger.getLogger(NativeUtils.class.getName()).log(Level.SEVERE, "Cannot write lib " + target
+                    + " (maybe an outdated version is still in use by another process)", e);
+            throw e;
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
     }
 
     private static boolean isPosixCompliant() {

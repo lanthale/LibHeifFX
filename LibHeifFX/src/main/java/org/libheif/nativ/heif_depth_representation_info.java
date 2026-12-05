@@ -74,7 +74,7 @@ public class heif_depth_representation_info {
         return version$LAYOUT;
     }
 
-    private static final long version$OFFSET = 0;
+    private static final long version$OFFSET = $LAYOUT.byteOffset(groupElement("version"));
 
     /**
      * Offset for field:
@@ -118,7 +118,7 @@ public class heif_depth_representation_info {
         return has_z_near$LAYOUT;
     }
 
-    private static final long has_z_near$OFFSET = 1;
+    private static final long has_z_near$OFFSET = $LAYOUT.byteOffset(groupElement("has_z_near"));
 
     /**
      * Offset for field:
@@ -162,7 +162,7 @@ public class heif_depth_representation_info {
         return has_z_far$LAYOUT;
     }
 
-    private static final long has_z_far$OFFSET = 2;
+    private static final long has_z_far$OFFSET = $LAYOUT.byteOffset(groupElement("has_z_far"));
 
     /**
      * Offset for field:
@@ -206,7 +206,7 @@ public class heif_depth_representation_info {
         return has_d_min$LAYOUT;
     }
 
-    private static final long has_d_min$OFFSET = 3;
+    private static final long has_d_min$OFFSET = $LAYOUT.byteOffset(groupElement("has_d_min"));
 
     /**
      * Offset for field:
@@ -250,7 +250,7 @@ public class heif_depth_representation_info {
         return has_d_max$LAYOUT;
     }
 
-    private static final long has_d_max$OFFSET = 4;
+    private static final long has_d_max$OFFSET = $LAYOUT.byteOffset(groupElement("has_d_max"));
 
     /**
      * Offset for field:
@@ -294,7 +294,7 @@ public class heif_depth_representation_info {
         return z_near$LAYOUT;
     }
 
-    private static final long z_near$OFFSET = 8;
+    private static final long z_near$OFFSET = $LAYOUT.byteOffset(groupElement("z_near"));
 
     /**
      * Offset for field:
@@ -338,7 +338,7 @@ public class heif_depth_representation_info {
         return z_far$LAYOUT;
     }
 
-    private static final long z_far$OFFSET = 16;
+    private static final long z_far$OFFSET = $LAYOUT.byteOffset(groupElement("z_far"));
 
     /**
      * Offset for field:
@@ -382,7 +382,7 @@ public class heif_depth_representation_info {
         return d_min$LAYOUT;
     }
 
-    private static final long d_min$OFFSET = 24;
+    private static final long d_min$OFFSET = $LAYOUT.byteOffset(groupElement("d_min"));
 
     /**
      * Offset for field:
@@ -426,7 +426,7 @@ public class heif_depth_representation_info {
         return d_max$LAYOUT;
     }
 
-    private static final long d_max$OFFSET = 32;
+    private static final long d_max$OFFSET = $LAYOUT.byteOffset(groupElement("d_max"));
 
     /**
      * Offset for field:
@@ -470,7 +470,7 @@ public class heif_depth_representation_info {
         return depth_representation_type$LAYOUT;
     }
 
-    private static final long depth_representation_type$OFFSET = 40;
+    private static final long depth_representation_type$OFFSET = $LAYOUT.byteOffset(groupElement("depth_representation_type"));
 
     /**
      * Offset for field:
@@ -514,7 +514,7 @@ public class heif_depth_representation_info {
         return disparity_reference_view$LAYOUT;
     }
 
-    private static final long disparity_reference_view$OFFSET = 44;
+    private static final long disparity_reference_view$OFFSET = $LAYOUT.byteOffset(groupElement("disparity_reference_view"));
 
     /**
      * Offset for field:
@@ -558,7 +558,7 @@ public class heif_depth_representation_info {
         return depth_nonlinear_representation_model_size$LAYOUT;
     }
 
-    private static final long depth_nonlinear_representation_model_size$OFFSET = 48;
+    private static final long depth_nonlinear_representation_model_size$OFFSET = $LAYOUT.byteOffset(groupElement("depth_nonlinear_representation_model_size"));
 
     /**
      * Offset for field:
@@ -602,7 +602,7 @@ public class heif_depth_representation_info {
         return depth_nonlinear_representation_model$LAYOUT;
     }
 
-    private static final long depth_nonlinear_representation_model$OFFSET = 56;
+    private static final long depth_nonlinear_representation_model$OFFSET = $LAYOUT.byteOffset(groupElement("depth_nonlinear_representation_model"));
 
     /**
      * Offset for field:
@@ -648,31 +648,31 @@ public class heif_depth_representation_info {
     public static long sizeof() { return layout().byteSize(); }
 
     /**
-     * Allocate a segment of size @code layout().byteSize()} using {@code allocator}
+     * Allocate a segment of size {@code layout().byteSize()} using {@code allocator}
      */
     public static MemorySegment allocate(SegmentAllocator allocator) {
         return allocator.allocate(layout());
     }
 
     /**
-     * Allocate an array of size @code elementCount} using {@code allocator}.
-     * The returned segment has size @code elementCount * layout().byteSize()}.
+     * Allocate an array of size {@code elementCount} using {@code allocator}.
+     * The returned segment has size {@code elementCount * layout().byteSize()}.
      */
     public static MemorySegment allocateArray(long elementCount, SegmentAllocator allocator) {
         return allocator.allocate(MemoryLayout.sequenceLayout(elementCount, layout()));
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, Arena arena, Consumer<MemorySegment> cleanup) {
         return reinterpret(addr, 1, arena, cleanup);
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code elementCount * layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code elementCount * layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, long elementCount, Arena arena, Consumer<MemorySegment> cleanup) {
         return addr.reinterpret(layout().byteSize() * elementCount, arena, cleanup);

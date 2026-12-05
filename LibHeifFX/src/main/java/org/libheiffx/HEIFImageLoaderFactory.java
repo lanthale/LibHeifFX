@@ -12,6 +12,7 @@ import com.sun.javafx.iio.ImageLoader;
 import com.sun.javafx.iio.ImageLoaderFactory;
 import com.sun.javafx.iio.ImageStorage;
 import java.io.IOException;
+import org.libheifjava.LibheifImage;
 import java.io.InputStream;
 import java.util.logging.Level;
 import java.util.logging.Logger;

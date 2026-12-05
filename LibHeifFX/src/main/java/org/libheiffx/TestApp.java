@@ -3,6 +3,7 @@ package org.libheiffx;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import org.libheifjava.LibheifImage;
 import java.net.MalformedURLException;
 import java.util.HashMap;
 import java.util.logging.ConsoleHandler;

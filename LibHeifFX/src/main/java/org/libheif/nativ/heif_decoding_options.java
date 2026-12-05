@@ -17,11 +17,22 @@ import static java.lang.foreign.MemoryLayout.PathElement.*;
  * struct heif_decoding_options {
  *     uint8_t version;
  *     uint8_t ignore_transformations;
- *     void (*start_progress)(enum heif_progress_step, int, void *);
- *     void (*on_progress)(enum heif_progress_step, int, void *);
- *     void (*end_progress)(enum heif_progress_step, void *);
+ *     void (*start_progress)(heif_progress_step, int, void *);
+ *     void (*on_progress)(heif_progress_step, int, void *);
+ *     void (*end_progress)(heif_progress_step, void *);
  *     void *progress_user_data;
  *     uint8_t convert_hdr_to_8bit;
+ *     uint8_t strict_decoding;
+ *     const char *decoder_id;
+ *     heif_color_conversion_options color_conversion_options;
+ *     int (*cancel_decoding)(void *);
+ *     heif_color_conversion_options_ext *color_conversion_options_ext;
+ *     int ignore_sequence_editlist;
+ *     heif_color_profile_nclx *output_image_nclx_profile;
+ *     int num_library_threads;
+ *     int num_codec_threads;
+ *     uint8_t autocorrect_broken_input;
+ *     uint8_t output_image_nclx_profile_passthrough;
  * }
  * }
  */
@@ -40,7 +51,20 @@ public class heif_decoding_options {
         heif_h.C_POINTER.withName("end_progress"),
         heif_h.C_POINTER.withName("progress_user_data"),
         heif_h.C_CHAR.withName("convert_hdr_to_8bit"),
-        MemoryLayout.paddingLayout(7)
+        heif_h.C_CHAR.withName("strict_decoding"),
+        MemoryLayout.paddingLayout(6),
+        heif_h.C_POINTER.withName("decoder_id"),
+        heif_color_conversion_options.layout().withName("color_conversion_options"),
+        heif_h.C_POINTER.withName("cancel_decoding"),
+        heif_h.C_POINTER.withName("color_conversion_options_ext"),
+        heif_h.C_INT.withName("ignore_sequence_editlist"),
+        MemoryLayout.paddingLayout(4),
+        heif_h.C_POINTER.withName("output_image_nclx_profile"),
+        heif_h.C_INT.withName("num_library_threads"),
+        heif_h.C_INT.withName("num_codec_threads"),
+        heif_h.C_CHAR.withName("autocorrect_broken_input"),
+        heif_h.C_CHAR.withName("output_image_nclx_profile_passthrough"),
+        MemoryLayout.paddingLayout(6)
     ).withName("heif_decoding_options");
 
     /**
@@ -62,7 +86,7 @@ public class heif_decoding_options {
         return version$LAYOUT;
     }
 
-    private static final long version$OFFSET = 0;
+    private static final long version$OFFSET = $LAYOUT.byteOffset(groupElement("version"));
 
     /**
      * Offset for field:
@@ -106,7 +130,7 @@ public class heif_decoding_options {
         return ignore_transformations$LAYOUT;
     }
 
-    private static final long ignore_transformations$OFFSET = 1;
+    private static final long ignore_transformations$OFFSET = $LAYOUT.byteOffset(groupElement("ignore_transformations"));
 
     /**
      * Offset for field:
@@ -140,12 +164,12 @@ public class heif_decoding_options {
 
     /**
      * {@snippet lang=c :
-     * void (*start_progress)(enum heif_progress_step, int, void *)
+     * void (*start_progress)(heif_progress_step, int, void *)
      * }
      */
-    public static class start_progress {
+    public final static class start_progress {
 
-        start_progress() {
+        private start_progress() {
             // Should not be called directly
         }
 
@@ -184,9 +208,11 @@ public class heif_decoding_options {
         /**
          * Invoke the upcall stub {@code funcPtr}, with given parameters
          */
-        public static void invoke(MemorySegment funcPtr,int _x0, int _x1, MemorySegment _x2) {
+        public static void invoke(MemorySegment funcPtr, int _x0, int _x1, MemorySegment _x2) {
             try {
                  DOWN$MH.invokeExact(funcPtr, _x0, _x1, _x2);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
             } catch (Throwable ex$) {
                 throw new AssertionError("should not reach here", ex$);
             }
@@ -198,19 +224,19 @@ public class heif_decoding_options {
     /**
      * Layout for field:
      * {@snippet lang=c :
-     * void (*start_progress)(enum heif_progress_step, int, void *)
+     * void (*start_progress)(heif_progress_step, int, void *)
      * }
      */
     public static final AddressLayout start_progress$layout() {
         return start_progress$LAYOUT;
     }
 
-    private static final long start_progress$OFFSET = 8;
+    private static final long start_progress$OFFSET = $LAYOUT.byteOffset(groupElement("start_progress"));
 
     /**
      * Offset for field:
      * {@snippet lang=c :
-     * void (*start_progress)(enum heif_progress_step, int, void *)
+     * void (*start_progress)(heif_progress_step, int, void *)
      * }
      */
     public static final long start_progress$offset() {
@@ -220,7 +246,7 @@ public class heif_decoding_options {
     /**
      * Getter for field:
      * {@snippet lang=c :
-     * void (*start_progress)(enum heif_progress_step, int, void *)
+     * void (*start_progress)(heif_progress_step, int, void *)
      * }
      */
     public static MemorySegment start_progress(MemorySegment struct) {
@@ -230,7 +256,7 @@ public class heif_decoding_options {
     /**
      * Setter for field:
      * {@snippet lang=c :
-     * void (*start_progress)(enum heif_progress_step, int, void *)
+     * void (*start_progress)(heif_progress_step, int, void *)
      * }
      */
     public static void start_progress(MemorySegment struct, MemorySegment fieldValue) {
@@ -239,12 +265,12 @@ public class heif_decoding_options {
 
     /**
      * {@snippet lang=c :
-     * void (*on_progress)(enum heif_progress_step, int, void *)
+     * void (*on_progress)(heif_progress_step, int, void *)
      * }
      */
-    public static class on_progress {
+    public final static class on_progress {
 
-        on_progress() {
+        private on_progress() {
             // Should not be called directly
         }
 
@@ -283,9 +309,11 @@ public class heif_decoding_options {
         /**
          * Invoke the upcall stub {@code funcPtr}, with given parameters
          */
-        public static void invoke(MemorySegment funcPtr,int _x0, int _x1, MemorySegment _x2) {
+        public static void invoke(MemorySegment funcPtr, int _x0, int _x1, MemorySegment _x2) {
             try {
                  DOWN$MH.invokeExact(funcPtr, _x0, _x1, _x2);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
             } catch (Throwable ex$) {
                 throw new AssertionError("should not reach here", ex$);
             }
@@ -297,19 +325,19 @@ public class heif_decoding_options {
     /**
      * Layout for field:
      * {@snippet lang=c :
-     * void (*on_progress)(enum heif_progress_step, int, void *)
+     * void (*on_progress)(heif_progress_step, int, void *)
      * }
      */
     public static final AddressLayout on_progress$layout() {
         return on_progress$LAYOUT;
     }
 
-    private static final long on_progress$OFFSET = 16;
+    private static final long on_progress$OFFSET = $LAYOUT.byteOffset(groupElement("on_progress"));
 
     /**
      * Offset for field:
      * {@snippet lang=c :
-     * void (*on_progress)(enum heif_progress_step, int, void *)
+     * void (*on_progress)(heif_progress_step, int, void *)
      * }
      */
     public static final long on_progress$offset() {
@@ -319,7 +347,7 @@ public class heif_decoding_options {
     /**
      * Getter for field:
      * {@snippet lang=c :
-     * void (*on_progress)(enum heif_progress_step, int, void *)
+     * void (*on_progress)(heif_progress_step, int, void *)
      * }
      */
     public static MemorySegment on_progress(MemorySegment struct) {
@@ -329,7 +357,7 @@ public class heif_decoding_options {
     /**
      * Setter for field:
      * {@snippet lang=c :
-     * void (*on_progress)(enum heif_progress_step, int, void *)
+     * void (*on_progress)(heif_progress_step, int, void *)
      * }
      */
     public static void on_progress(MemorySegment struct, MemorySegment fieldValue) {
@@ -338,12 +366,12 @@ public class heif_decoding_options {
 
     /**
      * {@snippet lang=c :
-     * void (*end_progress)(enum heif_progress_step, void *)
+     * void (*end_progress)(heif_progress_step, void *)
      * }
      */
-    public static class end_progress {
+    public final static class end_progress {
 
-        end_progress() {
+        private end_progress() {
             // Should not be called directly
         }
 
@@ -381,9 +409,11 @@ public class heif_decoding_options {
         /**
          * Invoke the upcall stub {@code funcPtr}, with given parameters
          */
-        public static void invoke(MemorySegment funcPtr,int _x0, MemorySegment _x1) {
+        public static void invoke(MemorySegment funcPtr, int _x0, MemorySegment _x1) {
             try {
                  DOWN$MH.invokeExact(funcPtr, _x0, _x1);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
             } catch (Throwable ex$) {
                 throw new AssertionError("should not reach here", ex$);
             }
@@ -395,19 +425,19 @@ public class heif_decoding_options {
     /**
      * Layout for field:
      * {@snippet lang=c :
-     * void (*end_progress)(enum heif_progress_step, void *)
+     * void (*end_progress)(heif_progress_step, void *)
      * }
      */
     public static final AddressLayout end_progress$layout() {
         return end_progress$LAYOUT;
     }
 
-    private static final long end_progress$OFFSET = 24;
+    private static final long end_progress$OFFSET = $LAYOUT.byteOffset(groupElement("end_progress"));
 
     /**
      * Offset for field:
      * {@snippet lang=c :
-     * void (*end_progress)(enum heif_progress_step, void *)
+     * void (*end_progress)(heif_progress_step, void *)
      * }
      */
     public static final long end_progress$offset() {
@@ -417,7 +447,7 @@ public class heif_decoding_options {
     /**
      * Getter for field:
      * {@snippet lang=c :
-     * void (*end_progress)(enum heif_progress_step, void *)
+     * void (*end_progress)(heif_progress_step, void *)
      * }
      */
     public static MemorySegment end_progress(MemorySegment struct) {
@@ -427,7 +457,7 @@ public class heif_decoding_options {
     /**
      * Setter for field:
      * {@snippet lang=c :
-     * void (*end_progress)(enum heif_progress_step, void *)
+     * void (*end_progress)(heif_progress_step, void *)
      * }
      */
     public static void end_progress(MemorySegment struct, MemorySegment fieldValue) {
@@ -446,7 +476,7 @@ public class heif_decoding_options {
         return progress_user_data$LAYOUT;
     }
 
-    private static final long progress_user_data$OFFSET = 32;
+    private static final long progress_user_data$OFFSET = $LAYOUT.byteOffset(groupElement("progress_user_data"));
 
     /**
      * Offset for field:
@@ -490,7 +520,7 @@ public class heif_decoding_options {
         return convert_hdr_to_8bit$LAYOUT;
     }
 
-    private static final long convert_hdr_to_8bit$OFFSET = 40;
+    private static final long convert_hdr_to_8bit$OFFSET = $LAYOUT.byteOffset(groupElement("convert_hdr_to_8bit"));
 
     /**
      * Offset for field:
@@ -522,6 +552,546 @@ public class heif_decoding_options {
         struct.set(convert_hdr_to_8bit$LAYOUT, convert_hdr_to_8bit$OFFSET, fieldValue);
     }
 
+    private static final OfByte strict_decoding$LAYOUT = (OfByte)$LAYOUT.select(groupElement("strict_decoding"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * uint8_t strict_decoding
+     * }
+     */
+    public static final OfByte strict_decoding$layout() {
+        return strict_decoding$LAYOUT;
+    }
+
+    private static final long strict_decoding$OFFSET = $LAYOUT.byteOffset(groupElement("strict_decoding"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * uint8_t strict_decoding
+     * }
+     */
+    public static final long strict_decoding$offset() {
+        return strict_decoding$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * uint8_t strict_decoding
+     * }
+     */
+    public static byte strict_decoding(MemorySegment struct) {
+        return struct.get(strict_decoding$LAYOUT, strict_decoding$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * uint8_t strict_decoding
+     * }
+     */
+    public static void strict_decoding(MemorySegment struct, byte fieldValue) {
+        struct.set(strict_decoding$LAYOUT, strict_decoding$OFFSET, fieldValue);
+    }
+
+    private static final AddressLayout decoder_id$LAYOUT = (AddressLayout)$LAYOUT.select(groupElement("decoder_id"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * const char *decoder_id
+     * }
+     */
+    public static final AddressLayout decoder_id$layout() {
+        return decoder_id$LAYOUT;
+    }
+
+    private static final long decoder_id$OFFSET = $LAYOUT.byteOffset(groupElement("decoder_id"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * const char *decoder_id
+     * }
+     */
+    public static final long decoder_id$offset() {
+        return decoder_id$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * const char *decoder_id
+     * }
+     */
+    public static MemorySegment decoder_id(MemorySegment struct) {
+        return struct.get(decoder_id$LAYOUT, decoder_id$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * const char *decoder_id
+     * }
+     */
+    public static void decoder_id(MemorySegment struct, MemorySegment fieldValue) {
+        struct.set(decoder_id$LAYOUT, decoder_id$OFFSET, fieldValue);
+    }
+
+    private static final GroupLayout color_conversion_options$LAYOUT = (GroupLayout)$LAYOUT.select(groupElement("color_conversion_options"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options color_conversion_options
+     * }
+     */
+    public static final GroupLayout color_conversion_options$layout() {
+        return color_conversion_options$LAYOUT;
+    }
+
+    private static final long color_conversion_options$OFFSET = $LAYOUT.byteOffset(groupElement("color_conversion_options"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options color_conversion_options
+     * }
+     */
+    public static final long color_conversion_options$offset() {
+        return color_conversion_options$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options color_conversion_options
+     * }
+     */
+    public static MemorySegment color_conversion_options(MemorySegment struct) {
+        return struct.asSlice(color_conversion_options$OFFSET, color_conversion_options$LAYOUT.byteSize());
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options color_conversion_options
+     * }
+     */
+    public static void color_conversion_options(MemorySegment struct, MemorySegment fieldValue) {
+        MemorySegment.copy(fieldValue, 0L, struct, color_conversion_options$OFFSET, color_conversion_options$LAYOUT.byteSize());
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int (*cancel_decoding)(void *)
+     * }
+     */
+    public final static class cancel_decoding {
+
+        private cancel_decoding() {
+            // Should not be called directly
+        }
+
+        /**
+         * The function pointer signature, expressed as a functional interface
+         */
+        public interface Function {
+            int apply(MemorySegment _x0);
+        }
+
+        private static final FunctionDescriptor $DESC = FunctionDescriptor.of(
+            heif_h.C_INT,
+            heif_h.C_POINTER
+        );
+
+        /**
+         * The descriptor of this function pointer
+         */
+        public static FunctionDescriptor descriptor() {
+            return $DESC;
+        }
+
+        private static final MethodHandle UP$MH = heif_h.upcallHandle(cancel_decoding.Function.class, "apply", $DESC);
+
+        /**
+         * Allocates a new upcall stub, whose implementation is defined by {@code fi}.
+         * The lifetime of the returned segment is managed by {@code arena}
+         */
+        public static MemorySegment allocate(cancel_decoding.Function fi, Arena arena) {
+            return Linker.nativeLinker().upcallStub(UP$MH.bindTo(fi), $DESC, arena);
+        }
+
+        private static final MethodHandle DOWN$MH = Linker.nativeLinker().downcallHandle($DESC);
+
+        /**
+         * Invoke the upcall stub {@code funcPtr}, with given parameters
+         */
+        public static int invoke(MemorySegment funcPtr, MemorySegment _x0) {
+            try {
+                return (int) DOWN$MH.invokeExact(funcPtr, _x0);
+            } catch (Error | RuntimeException ex) {
+                throw ex;
+            } catch (Throwable ex$) {
+                throw new AssertionError("should not reach here", ex$);
+            }
+        }
+    }
+
+    private static final AddressLayout cancel_decoding$LAYOUT = (AddressLayout)$LAYOUT.select(groupElement("cancel_decoding"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * int (*cancel_decoding)(void *)
+     * }
+     */
+    public static final AddressLayout cancel_decoding$layout() {
+        return cancel_decoding$LAYOUT;
+    }
+
+    private static final long cancel_decoding$OFFSET = $LAYOUT.byteOffset(groupElement("cancel_decoding"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * int (*cancel_decoding)(void *)
+     * }
+     */
+    public static final long cancel_decoding$offset() {
+        return cancel_decoding$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * int (*cancel_decoding)(void *)
+     * }
+     */
+    public static MemorySegment cancel_decoding(MemorySegment struct) {
+        return struct.get(cancel_decoding$LAYOUT, cancel_decoding$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * int (*cancel_decoding)(void *)
+     * }
+     */
+    public static void cancel_decoding(MemorySegment struct, MemorySegment fieldValue) {
+        struct.set(cancel_decoding$LAYOUT, cancel_decoding$OFFSET, fieldValue);
+    }
+
+    private static final AddressLayout color_conversion_options_ext$LAYOUT = (AddressLayout)$LAYOUT.select(groupElement("color_conversion_options_ext"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options_ext *color_conversion_options_ext
+     * }
+     */
+    public static final AddressLayout color_conversion_options_ext$layout() {
+        return color_conversion_options_ext$LAYOUT;
+    }
+
+    private static final long color_conversion_options_ext$OFFSET = $LAYOUT.byteOffset(groupElement("color_conversion_options_ext"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options_ext *color_conversion_options_ext
+     * }
+     */
+    public static final long color_conversion_options_ext$offset() {
+        return color_conversion_options_ext$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options_ext *color_conversion_options_ext
+     * }
+     */
+    public static MemorySegment color_conversion_options_ext(MemorySegment struct) {
+        return struct.get(color_conversion_options_ext$LAYOUT, color_conversion_options_ext$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options_ext *color_conversion_options_ext
+     * }
+     */
+    public static void color_conversion_options_ext(MemorySegment struct, MemorySegment fieldValue) {
+        struct.set(color_conversion_options_ext$LAYOUT, color_conversion_options_ext$OFFSET, fieldValue);
+    }
+
+    private static final OfInt ignore_sequence_editlist$LAYOUT = (OfInt)$LAYOUT.select(groupElement("ignore_sequence_editlist"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * int ignore_sequence_editlist
+     * }
+     */
+    public static final OfInt ignore_sequence_editlist$layout() {
+        return ignore_sequence_editlist$LAYOUT;
+    }
+
+    private static final long ignore_sequence_editlist$OFFSET = $LAYOUT.byteOffset(groupElement("ignore_sequence_editlist"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * int ignore_sequence_editlist
+     * }
+     */
+    public static final long ignore_sequence_editlist$offset() {
+        return ignore_sequence_editlist$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * int ignore_sequence_editlist
+     * }
+     */
+    public static int ignore_sequence_editlist(MemorySegment struct) {
+        return struct.get(ignore_sequence_editlist$LAYOUT, ignore_sequence_editlist$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * int ignore_sequence_editlist
+     * }
+     */
+    public static void ignore_sequence_editlist(MemorySegment struct, int fieldValue) {
+        struct.set(ignore_sequence_editlist$LAYOUT, ignore_sequence_editlist$OFFSET, fieldValue);
+    }
+
+    private static final AddressLayout output_image_nclx_profile$LAYOUT = (AddressLayout)$LAYOUT.select(groupElement("output_image_nclx_profile"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * heif_color_profile_nclx *output_image_nclx_profile
+     * }
+     */
+    public static final AddressLayout output_image_nclx_profile$layout() {
+        return output_image_nclx_profile$LAYOUT;
+    }
+
+    private static final long output_image_nclx_profile$OFFSET = $LAYOUT.byteOffset(groupElement("output_image_nclx_profile"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * heif_color_profile_nclx *output_image_nclx_profile
+     * }
+     */
+    public static final long output_image_nclx_profile$offset() {
+        return output_image_nclx_profile$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * heif_color_profile_nclx *output_image_nclx_profile
+     * }
+     */
+    public static MemorySegment output_image_nclx_profile(MemorySegment struct) {
+        return struct.get(output_image_nclx_profile$LAYOUT, output_image_nclx_profile$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * heif_color_profile_nclx *output_image_nclx_profile
+     * }
+     */
+    public static void output_image_nclx_profile(MemorySegment struct, MemorySegment fieldValue) {
+        struct.set(output_image_nclx_profile$LAYOUT, output_image_nclx_profile$OFFSET, fieldValue);
+    }
+
+    private static final OfInt num_library_threads$LAYOUT = (OfInt)$LAYOUT.select(groupElement("num_library_threads"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * int num_library_threads
+     * }
+     */
+    public static final OfInt num_library_threads$layout() {
+        return num_library_threads$LAYOUT;
+    }
+
+    private static final long num_library_threads$OFFSET = $LAYOUT.byteOffset(groupElement("num_library_threads"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * int num_library_threads
+     * }
+     */
+    public static final long num_library_threads$offset() {
+        return num_library_threads$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * int num_library_threads
+     * }
+     */
+    public static int num_library_threads(MemorySegment struct) {
+        return struct.get(num_library_threads$LAYOUT, num_library_threads$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * int num_library_threads
+     * }
+     */
+    public static void num_library_threads(MemorySegment struct, int fieldValue) {
+        struct.set(num_library_threads$LAYOUT, num_library_threads$OFFSET, fieldValue);
+    }
+
+    private static final OfInt num_codec_threads$LAYOUT = (OfInt)$LAYOUT.select(groupElement("num_codec_threads"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * int num_codec_threads
+     * }
+     */
+    public static final OfInt num_codec_threads$layout() {
+        return num_codec_threads$LAYOUT;
+    }
+
+    private static final long num_codec_threads$OFFSET = $LAYOUT.byteOffset(groupElement("num_codec_threads"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * int num_codec_threads
+     * }
+     */
+    public static final long num_codec_threads$offset() {
+        return num_codec_threads$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * int num_codec_threads
+     * }
+     */
+    public static int num_codec_threads(MemorySegment struct) {
+        return struct.get(num_codec_threads$LAYOUT, num_codec_threads$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * int num_codec_threads
+     * }
+     */
+    public static void num_codec_threads(MemorySegment struct, int fieldValue) {
+        struct.set(num_codec_threads$LAYOUT, num_codec_threads$OFFSET, fieldValue);
+    }
+
+    private static final OfByte autocorrect_broken_input$LAYOUT = (OfByte)$LAYOUT.select(groupElement("autocorrect_broken_input"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * uint8_t autocorrect_broken_input
+     * }
+     */
+    public static final OfByte autocorrect_broken_input$layout() {
+        return autocorrect_broken_input$LAYOUT;
+    }
+
+    private static final long autocorrect_broken_input$OFFSET = $LAYOUT.byteOffset(groupElement("autocorrect_broken_input"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * uint8_t autocorrect_broken_input
+     * }
+     */
+    public static final long autocorrect_broken_input$offset() {
+        return autocorrect_broken_input$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * uint8_t autocorrect_broken_input
+     * }
+     */
+    public static byte autocorrect_broken_input(MemorySegment struct) {
+        return struct.get(autocorrect_broken_input$LAYOUT, autocorrect_broken_input$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * uint8_t autocorrect_broken_input
+     * }
+     */
+    public static void autocorrect_broken_input(MemorySegment struct, byte fieldValue) {
+        struct.set(autocorrect_broken_input$LAYOUT, autocorrect_broken_input$OFFSET, fieldValue);
+    }
+
+    private static final OfByte output_image_nclx_profile_passthrough$LAYOUT = (OfByte)$LAYOUT.select(groupElement("output_image_nclx_profile_passthrough"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * uint8_t output_image_nclx_profile_passthrough
+     * }
+     */
+    public static final OfByte output_image_nclx_profile_passthrough$layout() {
+        return output_image_nclx_profile_passthrough$LAYOUT;
+    }
+
+    private static final long output_image_nclx_profile_passthrough$OFFSET = $LAYOUT.byteOffset(groupElement("output_image_nclx_profile_passthrough"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * uint8_t output_image_nclx_profile_passthrough
+     * }
+     */
+    public static final long output_image_nclx_profile_passthrough$offset() {
+        return output_image_nclx_profile_passthrough$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * uint8_t output_image_nclx_profile_passthrough
+     * }
+     */
+    public static byte output_image_nclx_profile_passthrough(MemorySegment struct) {
+        return struct.get(output_image_nclx_profile_passthrough$LAYOUT, output_image_nclx_profile_passthrough$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * uint8_t output_image_nclx_profile_passthrough
+     * }
+     */
+    public static void output_image_nclx_profile_passthrough(MemorySegment struct, byte fieldValue) {
+        struct.set(output_image_nclx_profile_passthrough$LAYOUT, output_image_nclx_profile_passthrough$OFFSET, fieldValue);
+    }
+
     /**
      * Obtains a slice of {@code arrayParam} which selects the array element at {@code index}.
      * The returned segment has address {@code arrayParam.address() + index * layout().byteSize()}
@@ -536,31 +1106,31 @@ public class heif_decoding_options {
     public static long sizeof() { return layout().byteSize(); }
 
     /**
-     * Allocate a segment of size @code layout().byteSize()} using {@code allocator}
+     * Allocate a segment of size {@code layout().byteSize()} using {@code allocator}
      */
     public static MemorySegment allocate(SegmentAllocator allocator) {
         return allocator.allocate(layout());
     }
 
     /**
-     * Allocate an array of size @code elementCount} using {@code allocator}.
-     * The returned segment has size @code elementCount * layout().byteSize()}.
+     * Allocate an array of size {@code elementCount} using {@code allocator}.
+     * The returned segment has size {@code elementCount * layout().byteSize()}.
      */
     public static MemorySegment allocateArray(long elementCount, SegmentAllocator allocator) {
         return allocator.allocate(MemoryLayout.sequenceLayout(elementCount, layout()));
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, Arena arena, Consumer<MemorySegment> cleanup) {
         return reinterpret(addr, 1, arena, cleanup);
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code elementCount * layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code elementCount * layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, long elementCount, Arena arena, Consumer<MemorySegment> cleanup) {
         return addr.reinterpret(layout().byteSize() * elementCount, arena, cleanup);

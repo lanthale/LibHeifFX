@@ -7,38 +7,18 @@ package org.libheiffx;
 
 import com.sun.javafx.iio.ImageFormatDescription;
 import com.sun.javafx.iio.common.ImageDescriptor;
+import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
+import org.libheifjava.HeifFormat;
 
 public class HEIFDescriptor extends ImageDescriptor {
 
     private static final String formatName = "HEIC/AVIF";
 
-    private static final String[] extensions = {"heic", "heif", "heix", "hif", "avif"};
+    private static final String[] extensions = HeifFormat.EXTENSIONS.toArray(new String[0]);
 
     // "ftyp" as hex, located at bytes 4-7 of every ISO-BMFF file
     private static final String FTYP_HEX = "66747970";
-
-    // All known HEIF/AVIF major brands, hex encoded (bytes 8-11)
-    private static final String[] BRANDS_HEX = {
-        "68656963", // heic (Apple HEIF)
-        "68656978", // heix
-        "68656966", // heif
-        "6865696D", // heim
-        "68656973", // heis
-        "68656976", // hevm
-        "68656973", // hevs
-        "6D696631", // mif1 (generic HEIF, Canon/Nikon/Sony .hif)
-        "6D736631", // msf1
-        "6D696362", // micb
-        "6D696166", // miaf
-        "61766966", // avif
-        "61766973" // avis
-    };
-
-    // Common ftyp box sizes in bytes as 8-digit hex (bytes 0-3):
-    // 0x14 (20), 0x18 (24), 0x1C (28), 0x20 (32), 0x24 (36)
-    private static final String[] SIZES_HEX = {
-        "00000014", "00000018", "0000001C", "00000020", "00000024"
-    };
 
     // ftyp size = 8 + 4*n (major + minor + n compatible brands)
     // => alle Vielfachen von 4 von 0x0C bis 0x40 abdecken
@@ -59,9 +39,10 @@ public class HEIFDescriptor extends ImageDescriptor {
         java.util.List<Signature> sigs = new java.util.ArrayList<>();
         for (int size = FTYP_MIN_SIZE; size <= FTYP_MAX_SIZE; size += 4) {
             String sizeHex = String.format("%08X", size);
-            for (String brand : BRANDS_HEX) {
+            for (String brand : HeifFormat.BRANDS) {
+                String brandHex = HexFormat.of().formatHex(brand.getBytes(StandardCharsets.ISO_8859_1));
                 sigs.add(new ImageFormatDescription.Signature(
-                        hexStringToByteArray(sizeHex + FTYP_HEX + brand)));
+                        hexStringToByteArray(sizeHex + FTYP_HEX + brandHex)));
             }
         }
         return sigs.toArray(new Signature[0]);

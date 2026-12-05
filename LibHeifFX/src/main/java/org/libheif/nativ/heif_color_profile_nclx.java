@@ -16,9 +16,9 @@ import static java.lang.foreign.MemoryLayout.PathElement.*;
  * {@snippet lang=c :
  * struct heif_color_profile_nclx {
  *     uint8_t version;
- *     enum heif_color_primaries color_primaries;
- *     enum heif_transfer_characteristics transfer_characteristics;
- *     enum heif_matrix_coefficients matrix_coefficients;
+ *     heif_color_primaries color_primaries;
+ *     heif_transfer_characteristics transfer_characteristics;
+ *     heif_matrix_coefficients matrix_coefficients;
  *     uint8_t full_range_flag;
  *     float color_primary_red_x;
  *     float color_primary_red_y;
@@ -74,7 +74,7 @@ public class heif_color_profile_nclx {
         return version$LAYOUT;
     }
 
-    private static final long version$OFFSET = 0;
+    private static final long version$OFFSET = $LAYOUT.byteOffset(groupElement("version"));
 
     /**
      * Offset for field:
@@ -111,19 +111,19 @@ public class heif_color_profile_nclx {
     /**
      * Layout for field:
      * {@snippet lang=c :
-     * enum heif_color_primaries color_primaries
+     * heif_color_primaries color_primaries
      * }
      */
     public static final OfInt color_primaries$layout() {
         return color_primaries$LAYOUT;
     }
 
-    private static final long color_primaries$OFFSET = 4;
+    private static final long color_primaries$OFFSET = $LAYOUT.byteOffset(groupElement("color_primaries"));
 
     /**
      * Offset for field:
      * {@snippet lang=c :
-     * enum heif_color_primaries color_primaries
+     * heif_color_primaries color_primaries
      * }
      */
     public static final long color_primaries$offset() {
@@ -133,7 +133,7 @@ public class heif_color_profile_nclx {
     /**
      * Getter for field:
      * {@snippet lang=c :
-     * enum heif_color_primaries color_primaries
+     * heif_color_primaries color_primaries
      * }
      */
     public static int color_primaries(MemorySegment struct) {
@@ -143,7 +143,7 @@ public class heif_color_profile_nclx {
     /**
      * Setter for field:
      * {@snippet lang=c :
-     * enum heif_color_primaries color_primaries
+     * heif_color_primaries color_primaries
      * }
      */
     public static void color_primaries(MemorySegment struct, int fieldValue) {
@@ -155,19 +155,19 @@ public class heif_color_profile_nclx {
     /**
      * Layout for field:
      * {@snippet lang=c :
-     * enum heif_transfer_characteristics transfer_characteristics
+     * heif_transfer_characteristics transfer_characteristics
      * }
      */
     public static final OfInt transfer_characteristics$layout() {
         return transfer_characteristics$LAYOUT;
     }
 
-    private static final long transfer_characteristics$OFFSET = 8;
+    private static final long transfer_characteristics$OFFSET = $LAYOUT.byteOffset(groupElement("transfer_characteristics"));
 
     /**
      * Offset for field:
      * {@snippet lang=c :
-     * enum heif_transfer_characteristics transfer_characteristics
+     * heif_transfer_characteristics transfer_characteristics
      * }
      */
     public static final long transfer_characteristics$offset() {
@@ -177,7 +177,7 @@ public class heif_color_profile_nclx {
     /**
      * Getter for field:
      * {@snippet lang=c :
-     * enum heif_transfer_characteristics transfer_characteristics
+     * heif_transfer_characteristics transfer_characteristics
      * }
      */
     public static int transfer_characteristics(MemorySegment struct) {
@@ -187,7 +187,7 @@ public class heif_color_profile_nclx {
     /**
      * Setter for field:
      * {@snippet lang=c :
-     * enum heif_transfer_characteristics transfer_characteristics
+     * heif_transfer_characteristics transfer_characteristics
      * }
      */
     public static void transfer_characteristics(MemorySegment struct, int fieldValue) {
@@ -199,19 +199,19 @@ public class heif_color_profile_nclx {
     /**
      * Layout for field:
      * {@snippet lang=c :
-     * enum heif_matrix_coefficients matrix_coefficients
+     * heif_matrix_coefficients matrix_coefficients
      * }
      */
     public static final OfInt matrix_coefficients$layout() {
         return matrix_coefficients$LAYOUT;
     }
 
-    private static final long matrix_coefficients$OFFSET = 12;
+    private static final long matrix_coefficients$OFFSET = $LAYOUT.byteOffset(groupElement("matrix_coefficients"));
 
     /**
      * Offset for field:
      * {@snippet lang=c :
-     * enum heif_matrix_coefficients matrix_coefficients
+     * heif_matrix_coefficients matrix_coefficients
      * }
      */
     public static final long matrix_coefficients$offset() {
@@ -221,7 +221,7 @@ public class heif_color_profile_nclx {
     /**
      * Getter for field:
      * {@snippet lang=c :
-     * enum heif_matrix_coefficients matrix_coefficients
+     * heif_matrix_coefficients matrix_coefficients
      * }
      */
     public static int matrix_coefficients(MemorySegment struct) {
@@ -231,7 +231,7 @@ public class heif_color_profile_nclx {
     /**
      * Setter for field:
      * {@snippet lang=c :
-     * enum heif_matrix_coefficients matrix_coefficients
+     * heif_matrix_coefficients matrix_coefficients
      * }
      */
     public static void matrix_coefficients(MemorySegment struct, int fieldValue) {
@@ -250,7 +250,7 @@ public class heif_color_profile_nclx {
         return full_range_flag$LAYOUT;
     }
 
-    private static final long full_range_flag$OFFSET = 16;
+    private static final long full_range_flag$OFFSET = $LAYOUT.byteOffset(groupElement("full_range_flag"));
 
     /**
      * Offset for field:
@@ -294,7 +294,7 @@ public class heif_color_profile_nclx {
         return color_primary_red_x$LAYOUT;
     }
 
-    private static final long color_primary_red_x$OFFSET = 20;
+    private static final long color_primary_red_x$OFFSET = $LAYOUT.byteOffset(groupElement("color_primary_red_x"));
 
     /**
      * Offset for field:
@@ -338,7 +338,7 @@ public class heif_color_profile_nclx {
         return color_primary_red_y$LAYOUT;
     }
 
-    private static final long color_primary_red_y$OFFSET = 24;
+    private static final long color_primary_red_y$OFFSET = $LAYOUT.byteOffset(groupElement("color_primary_red_y"));
 
     /**
      * Offset for field:
@@ -382,7 +382,7 @@ public class heif_color_profile_nclx {
         return color_primary_green_x$LAYOUT;
     }
 
-    private static final long color_primary_green_x$OFFSET = 28;
+    private static final long color_primary_green_x$OFFSET = $LAYOUT.byteOffset(groupElement("color_primary_green_x"));
 
     /**
      * Offset for field:
@@ -426,7 +426,7 @@ public class heif_color_profile_nclx {
         return color_primary_green_y$LAYOUT;
     }
 
-    private static final long color_primary_green_y$OFFSET = 32;
+    private static final long color_primary_green_y$OFFSET = $LAYOUT.byteOffset(groupElement("color_primary_green_y"));
 
     /**
      * Offset for field:
@@ -470,7 +470,7 @@ public class heif_color_profile_nclx {
         return color_primary_blue_x$LAYOUT;
     }
 
-    private static final long color_primary_blue_x$OFFSET = 36;
+    private static final long color_primary_blue_x$OFFSET = $LAYOUT.byteOffset(groupElement("color_primary_blue_x"));
 
     /**
      * Offset for field:
@@ -514,7 +514,7 @@ public class heif_color_profile_nclx {
         return color_primary_blue_y$LAYOUT;
     }
 
-    private static final long color_primary_blue_y$OFFSET = 40;
+    private static final long color_primary_blue_y$OFFSET = $LAYOUT.byteOffset(groupElement("color_primary_blue_y"));
 
     /**
      * Offset for field:
@@ -558,7 +558,7 @@ public class heif_color_profile_nclx {
         return color_primary_white_x$LAYOUT;
     }
 
-    private static final long color_primary_white_x$OFFSET = 44;
+    private static final long color_primary_white_x$OFFSET = $LAYOUT.byteOffset(groupElement("color_primary_white_x"));
 
     /**
      * Offset for field:
@@ -602,7 +602,7 @@ public class heif_color_profile_nclx {
         return color_primary_white_y$LAYOUT;
     }
 
-    private static final long color_primary_white_y$OFFSET = 48;
+    private static final long color_primary_white_y$OFFSET = $LAYOUT.byteOffset(groupElement("color_primary_white_y"));
 
     /**
      * Offset for field:
@@ -648,31 +648,31 @@ public class heif_color_profile_nclx {
     public static long sizeof() { return layout().byteSize(); }
 
     /**
-     * Allocate a segment of size @code layout().byteSize()} using {@code allocator}
+     * Allocate a segment of size {@code layout().byteSize()} using {@code allocator}
      */
     public static MemorySegment allocate(SegmentAllocator allocator) {
         return allocator.allocate(layout());
     }
 
     /**
-     * Allocate an array of size @code elementCount} using {@code allocator}.
-     * The returned segment has size @code elementCount * layout().byteSize()}.
+     * Allocate an array of size {@code elementCount} using {@code allocator}.
+     * The returned segment has size {@code elementCount * layout().byteSize()}.
      */
     public static MemorySegment allocateArray(long elementCount, SegmentAllocator allocator) {
         return allocator.allocate(MemoryLayout.sequenceLayout(elementCount, layout()));
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, Arena arena, Consumer<MemorySegment> cleanup) {
         return reinterpret(addr, 1, arena, cleanup);
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code elementCount * layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code elementCount * layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, long elementCount, Arena arena, Consumer<MemorySegment> cleanup) {
         return addr.reinterpret(layout().byteSize() * elementCount, arena, cleanup);

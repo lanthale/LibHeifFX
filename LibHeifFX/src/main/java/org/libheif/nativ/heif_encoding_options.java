@@ -19,8 +19,12 @@ import static java.lang.foreign.MemoryLayout.PathElement.*;
  *     uint8_t save_alpha_channel;
  *     uint8_t macOS_compatibility_workaround;
  *     uint8_t save_two_colr_boxes_when_ICC_and_nclx_available;
- *     struct heif_color_profile_nclx *output_nclx_profile;
+ *     heif_color_profile_nclx *output_nclx_profile;
  *     uint8_t macOS_compatibility_workaround_no_nclx_profile;
+ *     heif_orientation image_orientation;
+ *     heif_color_conversion_options color_conversion_options;
+ *     uint8_t prefer_uncC_short_form;
+ *     const heif_unci_image_parameters *unci_parameters;
  * }
  * }
  */
@@ -38,7 +42,12 @@ public class heif_encoding_options {
         MemoryLayout.paddingLayout(4),
         heif_h.C_POINTER.withName("output_nclx_profile"),
         heif_h.C_CHAR.withName("macOS_compatibility_workaround_no_nclx_profile"),
-        MemoryLayout.paddingLayout(7)
+        MemoryLayout.paddingLayout(3),
+        heif_h.C_INT.withName("image_orientation"),
+        heif_color_conversion_options.layout().withName("color_conversion_options"),
+        heif_h.C_CHAR.withName("prefer_uncC_short_form"),
+        MemoryLayout.paddingLayout(7),
+        heif_h.C_POINTER.withName("unci_parameters")
     ).withName("heif_encoding_options");
 
     /**
@@ -60,7 +69,7 @@ public class heif_encoding_options {
         return version$LAYOUT;
     }
 
-    private static final long version$OFFSET = 0;
+    private static final long version$OFFSET = $LAYOUT.byteOffset(groupElement("version"));
 
     /**
      * Offset for field:
@@ -104,7 +113,7 @@ public class heif_encoding_options {
         return save_alpha_channel$LAYOUT;
     }
 
-    private static final long save_alpha_channel$OFFSET = 1;
+    private static final long save_alpha_channel$OFFSET = $LAYOUT.byteOffset(groupElement("save_alpha_channel"));
 
     /**
      * Offset for field:
@@ -148,7 +157,7 @@ public class heif_encoding_options {
         return macOS_compatibility_workaround$LAYOUT;
     }
 
-    private static final long macOS_compatibility_workaround$OFFSET = 2;
+    private static final long macOS_compatibility_workaround$OFFSET = $LAYOUT.byteOffset(groupElement("macOS_compatibility_workaround"));
 
     /**
      * Offset for field:
@@ -192,7 +201,7 @@ public class heif_encoding_options {
         return save_two_colr_boxes_when_ICC_and_nclx_available$LAYOUT;
     }
 
-    private static final long save_two_colr_boxes_when_ICC_and_nclx_available$OFFSET = 3;
+    private static final long save_two_colr_boxes_when_ICC_and_nclx_available$OFFSET = $LAYOUT.byteOffset(groupElement("save_two_colr_boxes_when_ICC_and_nclx_available"));
 
     /**
      * Offset for field:
@@ -229,19 +238,19 @@ public class heif_encoding_options {
     /**
      * Layout for field:
      * {@snippet lang=c :
-     * struct heif_color_profile_nclx *output_nclx_profile
+     * heif_color_profile_nclx *output_nclx_profile
      * }
      */
     public static final AddressLayout output_nclx_profile$layout() {
         return output_nclx_profile$LAYOUT;
     }
 
-    private static final long output_nclx_profile$OFFSET = 8;
+    private static final long output_nclx_profile$OFFSET = $LAYOUT.byteOffset(groupElement("output_nclx_profile"));
 
     /**
      * Offset for field:
      * {@snippet lang=c :
-     * struct heif_color_profile_nclx *output_nclx_profile
+     * heif_color_profile_nclx *output_nclx_profile
      * }
      */
     public static final long output_nclx_profile$offset() {
@@ -251,7 +260,7 @@ public class heif_encoding_options {
     /**
      * Getter for field:
      * {@snippet lang=c :
-     * struct heif_color_profile_nclx *output_nclx_profile
+     * heif_color_profile_nclx *output_nclx_profile
      * }
      */
     public static MemorySegment output_nclx_profile(MemorySegment struct) {
@@ -261,7 +270,7 @@ public class heif_encoding_options {
     /**
      * Setter for field:
      * {@snippet lang=c :
-     * struct heif_color_profile_nclx *output_nclx_profile
+     * heif_color_profile_nclx *output_nclx_profile
      * }
      */
     public static void output_nclx_profile(MemorySegment struct, MemorySegment fieldValue) {
@@ -280,7 +289,7 @@ public class heif_encoding_options {
         return macOS_compatibility_workaround_no_nclx_profile$LAYOUT;
     }
 
-    private static final long macOS_compatibility_workaround_no_nclx_profile$OFFSET = 16;
+    private static final long macOS_compatibility_workaround_no_nclx_profile$OFFSET = $LAYOUT.byteOffset(groupElement("macOS_compatibility_workaround_no_nclx_profile"));
 
     /**
      * Offset for field:
@@ -312,6 +321,182 @@ public class heif_encoding_options {
         struct.set(macOS_compatibility_workaround_no_nclx_profile$LAYOUT, macOS_compatibility_workaround_no_nclx_profile$OFFSET, fieldValue);
     }
 
+    private static final OfInt image_orientation$LAYOUT = (OfInt)$LAYOUT.select(groupElement("image_orientation"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * heif_orientation image_orientation
+     * }
+     */
+    public static final OfInt image_orientation$layout() {
+        return image_orientation$LAYOUT;
+    }
+
+    private static final long image_orientation$OFFSET = $LAYOUT.byteOffset(groupElement("image_orientation"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * heif_orientation image_orientation
+     * }
+     */
+    public static final long image_orientation$offset() {
+        return image_orientation$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * heif_orientation image_orientation
+     * }
+     */
+    public static int image_orientation(MemorySegment struct) {
+        return struct.get(image_orientation$LAYOUT, image_orientation$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * heif_orientation image_orientation
+     * }
+     */
+    public static void image_orientation(MemorySegment struct, int fieldValue) {
+        struct.set(image_orientation$LAYOUT, image_orientation$OFFSET, fieldValue);
+    }
+
+    private static final GroupLayout color_conversion_options$LAYOUT = (GroupLayout)$LAYOUT.select(groupElement("color_conversion_options"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options color_conversion_options
+     * }
+     */
+    public static final GroupLayout color_conversion_options$layout() {
+        return color_conversion_options$LAYOUT;
+    }
+
+    private static final long color_conversion_options$OFFSET = $LAYOUT.byteOffset(groupElement("color_conversion_options"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options color_conversion_options
+     * }
+     */
+    public static final long color_conversion_options$offset() {
+        return color_conversion_options$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options color_conversion_options
+     * }
+     */
+    public static MemorySegment color_conversion_options(MemorySegment struct) {
+        return struct.asSlice(color_conversion_options$OFFSET, color_conversion_options$LAYOUT.byteSize());
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * heif_color_conversion_options color_conversion_options
+     * }
+     */
+    public static void color_conversion_options(MemorySegment struct, MemorySegment fieldValue) {
+        MemorySegment.copy(fieldValue, 0L, struct, color_conversion_options$OFFSET, color_conversion_options$LAYOUT.byteSize());
+    }
+
+    private static final OfByte prefer_uncC_short_form$LAYOUT = (OfByte)$LAYOUT.select(groupElement("prefer_uncC_short_form"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * uint8_t prefer_uncC_short_form
+     * }
+     */
+    public static final OfByte prefer_uncC_short_form$layout() {
+        return prefer_uncC_short_form$LAYOUT;
+    }
+
+    private static final long prefer_uncC_short_form$OFFSET = $LAYOUT.byteOffset(groupElement("prefer_uncC_short_form"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * uint8_t prefer_uncC_short_form
+     * }
+     */
+    public static final long prefer_uncC_short_form$offset() {
+        return prefer_uncC_short_form$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * uint8_t prefer_uncC_short_form
+     * }
+     */
+    public static byte prefer_uncC_short_form(MemorySegment struct) {
+        return struct.get(prefer_uncC_short_form$LAYOUT, prefer_uncC_short_form$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * uint8_t prefer_uncC_short_form
+     * }
+     */
+    public static void prefer_uncC_short_form(MemorySegment struct, byte fieldValue) {
+        struct.set(prefer_uncC_short_form$LAYOUT, prefer_uncC_short_form$OFFSET, fieldValue);
+    }
+
+    private static final AddressLayout unci_parameters$LAYOUT = (AddressLayout)$LAYOUT.select(groupElement("unci_parameters"));
+
+    /**
+     * Layout for field:
+     * {@snippet lang=c :
+     * const heif_unci_image_parameters *unci_parameters
+     * }
+     */
+    public static final AddressLayout unci_parameters$layout() {
+        return unci_parameters$LAYOUT;
+    }
+
+    private static final long unci_parameters$OFFSET = $LAYOUT.byteOffset(groupElement("unci_parameters"));
+
+    /**
+     * Offset for field:
+     * {@snippet lang=c :
+     * const heif_unci_image_parameters *unci_parameters
+     * }
+     */
+    public static final long unci_parameters$offset() {
+        return unci_parameters$OFFSET;
+    }
+
+    /**
+     * Getter for field:
+     * {@snippet lang=c :
+     * const heif_unci_image_parameters *unci_parameters
+     * }
+     */
+    public static MemorySegment unci_parameters(MemorySegment struct) {
+        return struct.get(unci_parameters$LAYOUT, unci_parameters$OFFSET);
+    }
+
+    /**
+     * Setter for field:
+     * {@snippet lang=c :
+     * const heif_unci_image_parameters *unci_parameters
+     * }
+     */
+    public static void unci_parameters(MemorySegment struct, MemorySegment fieldValue) {
+        struct.set(unci_parameters$LAYOUT, unci_parameters$OFFSET, fieldValue);
+    }
+
     /**
      * Obtains a slice of {@code arrayParam} which selects the array element at {@code index}.
      * The returned segment has address {@code arrayParam.address() + index * layout().byteSize()}
@@ -326,31 +511,31 @@ public class heif_encoding_options {
     public static long sizeof() { return layout().byteSize(); }
 
     /**
-     * Allocate a segment of size @code layout().byteSize()} using {@code allocator}
+     * Allocate a segment of size {@code layout().byteSize()} using {@code allocator}
      */
     public static MemorySegment allocate(SegmentAllocator allocator) {
         return allocator.allocate(layout());
     }
 
     /**
-     * Allocate an array of size @code elementCount} using {@code allocator}.
-     * The returned segment has size @code elementCount * layout().byteSize()}.
+     * Allocate an array of size {@code elementCount} using {@code allocator}.
+     * The returned segment has size {@code elementCount * layout().byteSize()}.
      */
     public static MemorySegment allocateArray(long elementCount, SegmentAllocator allocator) {
         return allocator.allocate(MemoryLayout.sequenceLayout(elementCount, layout()));
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, Arena arena, Consumer<MemorySegment> cleanup) {
         return reinterpret(addr, 1, arena, cleanup);
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code elementCount * layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code elementCount * layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, long elementCount, Arena arena, Consumer<MemorySegment> cleanup) {
         return addr.reinterpret(layout().byteSize() * elementCount, arena, cleanup);

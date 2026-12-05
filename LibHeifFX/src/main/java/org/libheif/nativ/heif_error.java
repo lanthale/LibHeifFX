@@ -15,8 +15,8 @@ import static java.lang.foreign.MemoryLayout.PathElement.*;
 /**
  * {@snippet lang=c :
  * struct heif_error {
- *     enum heif_error_code code;
- *     enum heif_suberror_code subcode;
+ *     heif_error_code code;
+ *     heif_suberror_code subcode;
  *     const char *message;
  * }
  * }
@@ -45,19 +45,19 @@ public class heif_error {
     /**
      * Layout for field:
      * {@snippet lang=c :
-     * enum heif_error_code code
+     * heif_error_code code
      * }
      */
     public static final OfInt code$layout() {
         return code$LAYOUT;
     }
 
-    private static final long code$OFFSET = 0;
+    private static final long code$OFFSET = $LAYOUT.byteOffset(groupElement("code"));
 
     /**
      * Offset for field:
      * {@snippet lang=c :
-     * enum heif_error_code code
+     * heif_error_code code
      * }
      */
     public static final long code$offset() {
@@ -67,7 +67,7 @@ public class heif_error {
     /**
      * Getter for field:
      * {@snippet lang=c :
-     * enum heif_error_code code
+     * heif_error_code code
      * }
      */
     public static int code(MemorySegment struct) {
@@ -77,7 +77,7 @@ public class heif_error {
     /**
      * Setter for field:
      * {@snippet lang=c :
-     * enum heif_error_code code
+     * heif_error_code code
      * }
      */
     public static void code(MemorySegment struct, int fieldValue) {
@@ -89,19 +89,19 @@ public class heif_error {
     /**
      * Layout for field:
      * {@snippet lang=c :
-     * enum heif_suberror_code subcode
+     * heif_suberror_code subcode
      * }
      */
     public static final OfInt subcode$layout() {
         return subcode$LAYOUT;
     }
 
-    private static final long subcode$OFFSET = 4;
+    private static final long subcode$OFFSET = $LAYOUT.byteOffset(groupElement("subcode"));
 
     /**
      * Offset for field:
      * {@snippet lang=c :
-     * enum heif_suberror_code subcode
+     * heif_suberror_code subcode
      * }
      */
     public static final long subcode$offset() {
@@ -111,7 +111,7 @@ public class heif_error {
     /**
      * Getter for field:
      * {@snippet lang=c :
-     * enum heif_suberror_code subcode
+     * heif_suberror_code subcode
      * }
      */
     public static int subcode(MemorySegment struct) {
@@ -121,7 +121,7 @@ public class heif_error {
     /**
      * Setter for field:
      * {@snippet lang=c :
-     * enum heif_suberror_code subcode
+     * heif_suberror_code subcode
      * }
      */
     public static void subcode(MemorySegment struct, int fieldValue) {
@@ -140,7 +140,7 @@ public class heif_error {
         return message$LAYOUT;
     }
 
-    private static final long message$OFFSET = 8;
+    private static final long message$OFFSET = $LAYOUT.byteOffset(groupElement("message"));
 
     /**
      * Offset for field:
@@ -186,31 +186,31 @@ public class heif_error {
     public static long sizeof() { return layout().byteSize(); }
 
     /**
-     * Allocate a segment of size @code layout().byteSize()} using {@code allocator}
+     * Allocate a segment of size {@code layout().byteSize()} using {@code allocator}
      */
     public static MemorySegment allocate(SegmentAllocator allocator) {
         return allocator.allocate(layout());
     }
 
     /**
-     * Allocate an array of size @code elementCount} using {@code allocator}.
-     * The returned segment has size @code elementCount * layout().byteSize()}.
+     * Allocate an array of size {@code elementCount} using {@code allocator}.
+     * The returned segment has size {@code elementCount * layout().byteSize()}.
      */
     public static MemorySegment allocateArray(long elementCount, SegmentAllocator allocator) {
         return allocator.allocate(MemoryLayout.sequenceLayout(elementCount, layout()));
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, Arena arena, Consumer<MemorySegment> cleanup) {
         return reinterpret(addr, 1, arena, cleanup);
     }
 
     /**
-     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction) (if any).
-     * The returned segment has size @code elementCount * layout().byteSize()}
+     * Reinterprets {@code addr} using target {@code arena} and {@code cleanupAction} (if any).
+     * The returned segment has size {@code elementCount * layout().byteSize()}
      */
     public static MemorySegment reinterpret(MemorySegment addr, long elementCount, Arena arena, Consumer<MemorySegment> cleanup) {
         return addr.reinterpret(layout().byteSize() * elementCount, arena, cleanup);
