@@ -4,7 +4,7 @@ All flavoris of heif formats can be loaded with the Image class and manipulated 
 
 [![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://www.paypal.com/donate/?hosted_button_id=CXWX6CAQ5MMV4)
 
-**JDK 25 and JavaFX 25 is required for v1.3.1** because of the foreign linker API usage and important changes (Windows) for threading happenend in Panama in JDK21
+**JDK 25 and JavaFX 25 is required for v1.4.0** because of the foreign linker API usage and important changes (Windows) for threading happenend in Panama in JDK21
 
 **JDK 18 is required for v1.1.9** because of the foreign linker API usage and the big changes for threading happenend in Panama in JDK18
 
@@ -16,10 +16,7 @@ Supported OS:
 - OSX up to 12.5 including Apple M1
 - Windows 10/11
 
-I have integrated Libheif 1.12.0 (https://github.com/strukturag/libheif/releases/tag/v1.12.0)
-
-## Open topics
-- AVIF is not recognized as a valid image file format
+I have integrated Libheif 1.23.4 (https://github.com/strukturag/libheif/releases/tag/v1.23.4)
 
 ## Usage
 Point to the maven coordinates:
@@ -32,12 +29,12 @@ Point to the maven coordinates:
     <version>1.1.9</version>  
 </dependency>  
 ```
-**JDK24**
+**JDK25**
 ```
 <dependency>  
     <groupId>org.libheiffx</groupId>    
     <artifactId>LibHeifFX</artifactId>  
-    <version>1.3.1</version>  
+    <version>1.4.0</version>  
 </dependency>  
 ```
 
@@ -85,10 +82,10 @@ You can also use the lib without adding the file handler. What I mean is that yo
 - IDE Integration: execute as a maven goal `javafx:run@ide-debug` or `javafx:run@ide-profile`
 
 # Notes:
-- The orginal C interface was changed to get it working with project panama
 - The lib is using heavily the foreign memory API from Java 21 including functions from the project Panama and therefore the tool `JExtract` (Must be build separately)
 - Inside of these package org.libheif.nativ above I exposed also the raw interface to libheif
 - The main class to interact with the native lib is the class `LibHeifImage.java` in package `org.libheiffx`
+- Beside that an imageIO plugin is now in parallel provided
 
 [![JFXCentral](https://img.shields.io/badge/Find_me_on-JFXCentral-blue?logo=googlechrome&logoColor=white)](https://www.jfx-central.com/libraries/libheiffx)
      
