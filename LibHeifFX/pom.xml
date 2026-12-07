@@ -369,6 +369,10 @@
                                 <goals>
                                     <goal>jar</goal>
                                 </goals>
+                                <configuration>
+                                    <!-- Java sources only: without the native libs (~44 MB) of src/main/ressources -->
+                                    <excludeResources>true</excludeResources>
+                                </configuration>
                             </execution>
                         </executions>
                     </plugin>
