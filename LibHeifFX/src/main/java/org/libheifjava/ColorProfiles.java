@@ -9,6 +9,7 @@ import java.awt.image.ColorModel;
 import java.awt.image.ComponentColorModel;
 import java.awt.image.DataBuffer;
 import java.awt.image.DataBufferByte;
+import java.awt.image.DataBufferUShort;
 import java.awt.image.Raster;
 import java.awt.image.WritableRaster;
 import java.nio.ByteBuffer;
@@ -87,6 +88,30 @@ final class ColorProfiles {
         BufferedImage dst = image(out, width, height, channels, offsets, ColorSpace.getInstance(ColorSpace.CS_sRGB), alpha);
         new ColorConvertOp(null).filter(src, dst);
         return out;
+    }
+
+    /**
+     * Converts interleaved R, G, B[, A] unsigned 16 bit samples from the given
+     * profile to sRGB; the alpha channel is kept.
+     *
+     * @return the converted pixels (a new array)
+     */
+    static short[] toSrgb16(short[] pixels, int width, int height, boolean alpha, ICC_Profile profile) {
+        int channels = alpha ? 4 : 3;
+        int[] offsets = alpha ? new int[]{0, 1, 2, 3} : new int[]{0, 1, 2};
+        short[] out = new short[pixels.length];
+        BufferedImage src = image16(pixels, width, height, channels, offsets, new ICC_ColorSpace(profile), alpha);
+        BufferedImage dst = image16(out, width, height, channels, offsets, ColorSpace.getInstance(ColorSpace.CS_sRGB), alpha);
+        new ColorConvertOp(null).filter(src, dst);
+        return out;
+    }
+
+    private static BufferedImage image16(short[] data, int width, int height, int channels, int[] offsets, ColorSpace cs, boolean alpha) {
+        ColorModel cm = new ComponentColorModel(cs, alpha, false,
+                alpha ? ColorModel.TRANSLUCENT : ColorModel.OPAQUE, DataBuffer.TYPE_USHORT);
+        WritableRaster raster = Raster.createInterleavedRaster(new DataBufferUShort(data, data.length),
+                width, height, width * channels, channels, offsets, null);
+        return new BufferedImage(cm, raster, false, null);
     }
 
     private static BufferedImage image(byte[] data, int width, int height, int channels, int[] offsets, ColorSpace cs, boolean alpha) {

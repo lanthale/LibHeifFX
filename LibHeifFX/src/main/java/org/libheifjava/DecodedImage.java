@@ -1,28 +1,48 @@
 package org.libheifjava;
 
 /**
- * A decoded image, rows without padding.
+ * A decoded image, thumbnail, auxiliary image or sequence frame; rows without
+ * padding.
  *
- * @param <T> byte[] (R, G, B[, A] per pixel) or int[] (0xAARRGGBB per pixel)
- * @param info information of the requested image (for a thumbnail: of the
- * image the thumbnail belongs to)
+ * @param <T> the pixel array:
+ * <ul>
+ * <li>{@code int[]}: one 0xAARRGGBB value per pixel</li>
+ * <li>{@code byte[]}: {@link #channels()} unsigned 8 bit samples per pixel
+ * (R, G, B[, A] or gray)</li>
+ * <li>{@code short[]}: {@link #channels()} unsigned 16 bit samples per pixel
+ * (R, G, B[, A] or gray), use {@code value & 0xFFFF}</li>
+ * </ul>
+ * @param info information of the image (for a thumbnail or auxiliary image:
+ * of the image it belongs to; null for sequence frames)
  * @param width width of the pixel data
  * @param height height of the pixel data
- * @param alpha for byte[]: true = R, G, B, A (4 bytes per pixel), false =
- * R, G, B (3 bytes per pixel); for int[] always true
+ * @param channels samples per pixel: 1 (gray, auxiliary images), 3 (RGB) or 4
+ * (RGBA; always 4 for {@code int[]})
+ * @param bitsPerChannel 8 or 16 (values scaled to the full 16 bit range)
  * @param thumbnail true if the pixels are those of a thumbnail
- * @param pixels the pixels (sRGB, unless the conversion is disabled with
- * {@link LibheifImage#setConvertToSrgb(boolean)}; never premultiplied)
+ * @param durationMillis display duration of a sequence frame, 0 for still
+ * images
+ * @param pixels the pixels (color images: sRGB unless the conversion is
+ * disabled with {@link LibheifImage#setConvertToSrgb(boolean)}; never
+ * premultiplied)
  *
  * @author Clemens Lanthaler
  */
-public record DecodedImage<T>(HeifImageInfo info, int width, int height, boolean alpha,
-        boolean thumbnail, T pixels) {
+public record DecodedImage<T>(HeifImageInfo info, int width, int height, int channels, int bitsPerChannel,
+        boolean thumbnail, int durationMillis, T pixels) {
 
     /**
-     * @return bytes per pixel of a byte[] (3 or 4)
+     * @return true if the pixel data contains an alpha channel
+     */
+    public boolean alpha() {
+        return channels == 4;
+    }
+
+    /**
+     * @return bytes per pixel of the pixel data (e.g. 3 for RGB bytes, 8 for
+     * RGBA shorts, 4 for ARGB ints)
      */
     public int bytesPerPixel() {
-        return alpha ? 4 : 3;
+        return channels * bitsPerChannel / 8;
     }
 }

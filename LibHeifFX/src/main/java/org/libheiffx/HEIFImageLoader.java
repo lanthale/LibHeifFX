@@ -12,7 +12,9 @@ import com.sun.javafx.iio.ImageStorage;
 import com.sun.javafx.iio.common.ImageLoaderImpl;
 import com.sun.javafx.iio.common.ImageTools;
 import org.libheifjava.DecodedImage;
-import org.libheifjava.LibheifImage;
+import org.libheifjava.HeifFile;
+import org.libheifjava.HeifSequenceInfo;
+import org.libheifjava.HeifSequenceReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -34,7 +36,12 @@ public class HEIFImageLoader extends ImageLoaderImpl {
     private final DimensionProvider dimensionProvider;
     private final Lock accessLock = new Lock();
     private boolean isDisposed = false;
-    private LibheifImage libheif;
+    /** the opened file until the image or the last frame is loaded */
+    private HeifFile heifFile;
+    private boolean opened;
+    private boolean sequence;
+    private HeifSequenceInfo sequenceInfo;
+    private HeifSequenceReader frames;
 
     protected HEIFImageLoader(InputStream input, DimensionProvider dimensionProvider) {
         super(HEIFDescriptor.getInstance());
@@ -43,13 +50,24 @@ public class HEIFImageLoader extends ImageLoaderImpl {
         }
         this.input = input;
         this.dimensionProvider = dimensionProvider;
-        libheif = new LibheifImage();
     }
 
+    /**
+     * Releases the native resources (called by JavaFX after the last frame).
+     */
     @Override
     public synchronized void dispose() {
         if (!accessLock.isLocked() && !isDisposed) {
             isDisposed = true;
+            closeFile();
+        }
+    }
+
+    private synchronized void closeFile() {
+        if (heifFile != null) {
+            heifFile.close(); // also closes the sequence reader
+            heifFile = null;
+            frames = null;
         }
     }
 
@@ -68,74 +86,121 @@ public class HEIFImageLoader extends ImageLoaderImpl {
         super.emitWarning(string); //To change body of generated methods, choose Tools | Templates.
     }
 
+    /**
+     * Loads the image (index 0) or, for an image sequence (animated AVIF,
+     * HEIF sequence), the frame with the given index; JavaFX calls this with
+     * increasing indices until null is returned and plays the frames as
+     * animation.
+     */
     @Override
     public ImageFrame load(int imageIndex, double width, double height, boolean preserveAspectRatio, boolean smooth, float screenPixelScale, float imagePixelScale) throws IOException {
-        if (0 != imageIndex) {
-            return null;
-        }        
-        LOG.log(Level.FINEST, "locking native call " + accessLock.isLocked());
+        LOG.log(Level.FINEST, "locking native call {0}", accessLock.isLocked());
         accessLock.lock();
 
-        ByteBuffer imageData = null;
-        DecodedImage<byte[]> decoded = null;
-        int rawImageWidth = -1;
-        int rawImageHeight = -1;
-        int rawImageStride = 0;        
+        ByteBuffer imageData;
+        DecodedImage<byte[]> decoded;
+        int rawImageWidth;
+        int rawImageHeight;
+        Integer delayTime = null;
+        Integer loopCount = null;
         try {
             updateImageProgress(0);
-            long start = System.currentTimeMillis();            
-            decoded = getImageData(libheif, (int) width, (int) height);
+            long start = System.currentTimeMillis();
+            HeifFile file = heifFile();
+            if (file == null) {
+                return null;
+            }
+            if (sequence) {
+                decoded = nextFrame(imageIndex);
+                if (decoded == null) {
+                    closeFile();
+                    return null;
+                }
+                delayTime = decoded.durationMillis();
+                loopCount = sequenceInfo.loopCount();
+            } else {
+                if (imageIndex != 0) {
+                    closeFile();
+                    return null;
+                }
+                // a thumbnail is used if it is at least as large as requested
+                decoded = file.decodeBytes(0, (int) width, (int) height);
+                closeFile();
+            }
+            LOG.log(Level.FINE, "Raw loading took: {0} ms (thumbnail: {1})", new Object[]{System.currentTimeMillis() - start, decoded.thumbnail()});
             imageData = ByteBuffer.wrap(decoded.pixels());
-            LOG.log(Level.FINE, "Raw loading took: {0} ms", System.currentTimeMillis() - start);
-            updateImageProgress(lastPercentDone+1);
+            updateImageProgress(lastPercentDone + 1);
             rawImageWidth = decoded.width();
             rawImageHeight = decoded.height();
             LOG.log(Level.FINEST, "raw image {0}x{1}", new Object[]{rawImageWidth, rawImageHeight});
-            int[] widthHeight = ImageTools.computeDimensions(rawImageWidth, rawImageHeight, (int)width, (int)height, preserveAspectRatio);
+            int[] widthHeight = ImageTools.computeDimensions(rawImageWidth, rawImageHeight, (int) width, (int) height, preserveAspectRatio);
             width = widthHeight[0];
             height = widthHeight[1];
-            updateImageProgress(lastPercentDone+1);
+            updateImageProgress(lastPercentDone + 1);
         } catch (IOException e) {
             LOG.log(Level.SEVERE, e.getMessage(), e);
+            closeFile();
             throw e;
         } catch (Throwable et) {
             LOG.log(Level.SEVERE, et.getMessage(), et);
+            closeFile();
             throw new IOException(et);
         } finally {
-            LOG.log(Level.FINEST, "Unlock native access...");
             accessLock.unlock();
-            dispose();
-            LOG.log(Level.FINEST, "Unlock native access...finished");
-        }
-        LOG.log(Level.FINEST, "locked 2: " + accessLock.isLocked());
-
-        if (imageData == null) {
-            LOG.log(Level.SEVERE, "Error decompressing HEIF/AVIF Image stream!");
-            throw new IOException("Error decompressing HEIF/AVIF Image stream!");
         }
 
         ImageMetadata md = new ImageMetadata(null, true,
-                null, null, null, null, null,
-                (int)width, (int)height, null, null, null);                 
+                null, null, null, delayTime, loopCount,
+                (int) width, (int) height, null, null, null);
         updateImageMetadata(md);
-        updateImageProgress(lastPercentDone+1);
+        updateImageProgress(lastPercentDone + 1);
 
-        if (rawImageWidth != width || rawImageHeight != height) {            
-            imageData = ImageTools.scaleImage(imageData, rawImageWidth, rawImageHeight, decoded.bytesPerPixel(), (int)width, (int)height, smooth);            
+        if (rawImageWidth != width || rawImageHeight != height) {
+            imageData = ImageTools.scaleImage(imageData, rawImageWidth, rawImageHeight, decoded.bytesPerPixel(), (int) width, (int) height, smooth);
         }
-        updateImageProgress(lastPercentDone+1);
-        rawImageStride = (int)width * decoded.bytesPerPixel();
-        LOG.log(Level.FINEST, "Creating image frame...");                
-        ImageFrame createImageFrame = new ImageFrame(decoded.alpha() ? ImageStorage.ImageType.RGBA : ImageStorage.ImageType.RGB, imageData, (int)width,
-                (int)height, rawImageStride, imagePixelScale, md);
-        LOG.log(Level.FINEST, "Creating image frame...finished");
-        /*updateImageProgress(lastPercentDone+1);
-        LOG.log(Level.FINEST, "Creating image frame...");                
-        ImageFrame createImageFrame = new FixedPixelDensityImageFrame(ImageStorage.ImageType.RGBA, imageData, rawImageWidth,
-                rawImageHeight, libheif.getStride(), null, getPixelScale(), md);
-        LOG.log(Level.FINEST, "Creating image frame...finished");
-        updateImageProgress(100f);*/
-        return createImageFrame;
+        updateImageProgress(lastPercentDone + 1);
+        int rawImageStride = (int) width * decoded.bytesPerPixel();
+        return new ImageFrame(decoded.alpha() ? ImageStorage.ImageType.RGBA : ImageStorage.ImageType.RGB, imageData, (int) width,
+                (int) height, rawImageStride, imagePixelScale, md);
+    }
+
+    /**
+     * Opens the file once (reads the whole stream).
+     *
+     * @return the file or null if it was already closed (after the last
+     * frame)
+     */
+    private synchronized HeifFile heifFile() throws IOException {
+        if (heifFile == null) {
+            if (opened) {
+                return null;
+            }
+            opened = true;
+            heifFile = HeifFile.open(input.readAllBytes());
+            sequence = heifFile.hasSequence();
+            if (sequence) {
+                sequenceInfo = heifFile.sequenceInfo();
+            }
+        }
+        return heifFile;
+    }
+
+    /**
+     * @return the frame with the given index (decoded sequentially) or null
+     * after the last frame
+     */
+    private synchronized DecodedImage<byte[]> nextFrame(int frameIndex) throws IOException {
+        if (frames == null || frameIndex < frames.getFrameIndex()) {
+            if (frames != null) {
+                frames.close();
+            }
+            frames = heifFile.openSequence();
+        }
+        DecodedImage<byte[]> frame;
+        do {
+            frame = frames.nextBytes();
+        } while (frame != null && frames.getFrameIndex() <= frameIndex);
+        return frame;
     }
 
     /*public float getPixelScale() {
@@ -152,27 +217,6 @@ public class HEIFImageLoader extends ImageLoaderImpl {
             maxRenderScale = Math.max(maxRenderScale, accessor.getRenderScale(screen));
         }
         return maxRenderScale;
-    }
-
-    /**
-     * method to handle the interaction with the native lib
-     *
-     * @param libheif the instance of the LibheifImage used to update the loading
- process
-     * @return ByteBuffer of the read image
-     * @throws IOException if the input stream cannot be read
-     */
-    /**
-     * Decodes the image: RGB if it has no alpha channel, otherwise RGBA. If a
-     * size is requested and the file contains a thumbnail at least that large,
-     * the thumbnail is decoded instead of the full image.
-     */
-    private synchronized DecodedImage<byte[]> getImageData(LibheifImage libheif, int requestedWidth, int requestedHeight) throws IOException {
-        long reading = System.currentTimeMillis();
-        byte[] targetArray = input.readAllBytes();
-        DecodedImage<byte[]> decoded = libheif.decodeBytes(targetArray, 0, requestedWidth, requestedHeight);
-        LOG.log(Level.FINE, "Raw convert took: {0} ms (thumbnail: {1})", new Object[]{System.currentTimeMillis() - reading, decoded.thumbnail()});
-        return decoded;
     }
 
     /**

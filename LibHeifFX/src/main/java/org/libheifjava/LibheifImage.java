@@ -165,6 +165,7 @@ public class LibheifImage {
             tempDir = NativeUtils.defaultDirectory(LIBHEIF_VERSION).getAbsolutePath();
             NativeUtils.cleanupLegacyTempDirectories();
         }
+        checkPlatformLibsPresent(operatingSystem, arch);
         String[] libs = null;
         String[] extractedPlugins = null;
         if (operatingSystem.contains("WIN")) {
@@ -194,6 +195,35 @@ public class LibheifImage {
         // set at the end: only fully loaded libs count as loaded
         loadLibraryFromJar = libs;
         LOG.finest("Init native libs...finished");
+    }
+
+    /**
+     * Checks that the jar contains the native libs of this platform: the
+     * platform jars (Maven classifier osx-arm64, osx-x86_64, linux-x86_64,
+     * win-x86_64) contain only the libs of one platform, the jar with the
+     * classifier "all" the libs of all platforms.
+     */
+    private static void checkPlatformLibsPresent(String os, String arch) throws IOException {
+        String platform;
+        if (os.contains("WIN")) {
+            platform = "win-x86_64";
+        } else if (os.contains("MAC")) {
+            platform = arch.contains("AARCH64") ? "osx-arm64" : "osx-x86_64";
+        } else if (os.contains("NUX")) {
+            platform = "linux-x86_64";
+        } else {
+            return; // reported as unsupported platform
+        }
+        String marker = switch (platform) {
+            case "win-x86_64" -> WIN_X86_64_CORE[WIN_X86_64_CORE.length - 1];
+            case "osx-arm64" -> OSX_ARM64_CORE[OSX_ARM64_CORE.length - 1];
+            case "linux-x86_64" -> LINUX_X86_64_CORE[LINUX_X86_64_CORE.length - 1];
+            default -> "/lib/osx-x86_64/libheif.1.dylib";
+        };
+        if (LibheifImage.class.getResource(marker) == null) {
+            throw new IOException("The native libs for " + platform + " are not part of this LibHeifFX jar. "
+                    + "Use the jar with the classifier '" + platform + "' or 'all' (all platforms).");
+        }
     }
 
     /**
@@ -294,6 +324,17 @@ public class LibheifImage {
     }
 
     /**
+     * @return the lookup of the loaded native libs (for manually bound
+     * functions, e.g. {@link HeifSequenceBindings})
+     */
+    static SymbolLookup symbolLookup() {
+        if (loaderLookup == null) {
+            throw new IllegalStateException("Please call LibheifImage.loadLibs as static method first!");
+        }
+        return loaderLookup;
+    }
+
+    /**
      * Returns true if the native libs are already loaded with
      * {@link #loadLibs(String)}
      *
@@ -377,6 +418,30 @@ public class LibheifImage {
      */
     public static boolean isConvertToSrgb() {
         return convertToSrgb;
+    }
+
+    private static volatile int maxSequenceFrames = 1000;
+
+    /**
+     * Sets the maximum number of frames read from an image sequence
+     * (animation/video); further frames are ignored. Protects against
+     * running out of memory, e.g. in JavaFX, which keeps all frames of an
+     * animation in memory. Default: 1000.
+     *
+     * @param frames maximum number of frames, &gt;= 1
+     */
+    public static void setMaxSequenceFrames(int frames) {
+        if (frames < 1) {
+            throw new IllegalArgumentException("frames < 1: " + frames);
+        }
+        maxSequenceFrames = frames;
+    }
+
+    /**
+     * @return maximum number of frames read from an image sequence
+     */
+    public static int getMaxSequenceFrames() {
+        return maxSequenceFrames;
     }
 
     private HeifDecodingListener decodingListener;

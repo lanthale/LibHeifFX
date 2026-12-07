@@ -18,7 +18,8 @@ import java.util.List;
  * }</pre>
  * Image index 0 is always the primary image, 1.. are the other top level
  * images in file order (e.g. burst shots or image collections). Thumbnails,
- * alpha and depth images are not counted.
+ * alpha, depth and other auxiliary images are not counted. Image sequences
+ * (animated AVIF, HEIF sequences) are read with {@link #openSequence()}.
  * <p>
  * The methods are synchronized: one instance can be shared between threads,
  * but decodes one image at a time. The settings of {@link LibheifImage}
@@ -181,6 +182,114 @@ public final class HeifFile implements AutoCloseable {
     @SuppressWarnings("unchecked")
     public synchronized DecodedImage<byte[]> decodeBytes(int imageIndex, int minWidth, int minHeight) throws IOException {
         return (DecodedImage<byte[]>) session.decode(imageIndex, -1, minWidth, minHeight, HeifSession.PixelFormat.RGB_OR_RGBA, decodingListener);
+    }
+
+    /**
+     * Decodes an image into unsigned 16 bit samples: R, G, B if it has no
+     * alpha channel, otherwise R, G, B, A. Samples of 10/12 bit images are
+     * scaled to the full range 0..65535, 8 bit samples are multiplied by 257.
+     * HDR images (PQ/HLG, see {@link HeifImageInfo#colorInfo()}) are returned
+     * without tone mapping.
+     *
+     * @param imageIndex 0 = primary image, 1.. = the other images
+     * @return the decoded image (read the samples with {@code s & 0xFFFF})
+     * @throws IOException if the image cannot be decoded
+     */
+    @SuppressWarnings("unchecked")
+    public synchronized DecodedImage<short[]> decode16(int imageIndex) throws IOException {
+        return (DecodedImage<short[]>) session.decode(imageIndex, -1, 0, 0, HeifSession.PixelFormat.RGB16_OR_RGBA16, decodingListener);
+    }
+
+    // --- auxiliary images ---
+
+    /**
+     * Decodes an auxiliary image (depth map, HDR gain map, matte, ...) of an
+     * image as 8 bit samples without color management: 1 channel (gray) for
+     * monochrome auxiliary images, otherwise R, G, B (see
+     * {@link DecodedImage#channels()}). The size may differ from the main
+     * image.
+     *
+     * @param imageIndex 0 = primary image, 1.. = the other images
+     * @param auxIndex index in {@link HeifImageInfo#auxiliaryImages()}
+     * @return the decoded auxiliary image
+     * @throws IOException if the image cannot be decoded
+     */
+    @SuppressWarnings("unchecked")
+    public synchronized DecodedImage<byte[]> decodeAuxiliary(int imageIndex, int auxIndex) throws IOException {
+        return (DecodedImage<byte[]>) session.decodeAuxiliary(imageIndex, auxIndex, false, decodingListener);
+    }
+
+    /**
+     * Like {@link #decodeAuxiliary(int, int)}, but with unsigned 16 bit
+     * samples (scaled to 0..65535).
+     *
+     * @param imageIndex 0 = primary image, 1.. = the other images
+     * @param auxIndex index in {@link HeifImageInfo#auxiliaryImages()}
+     * @return the decoded auxiliary image
+     * @throws IOException if the image cannot be decoded
+     */
+    @SuppressWarnings("unchecked")
+    public synchronized DecodedImage<short[]> decodeAuxiliary16(int imageIndex, int auxIndex) throws IOException {
+        return (DecodedImage<short[]>) session.decodeAuxiliary(imageIndex, auxIndex, true, decodingListener);
+    }
+
+    /**
+     * Decodes the first depth map of an image (16 bit, usually 1 channel);
+     * the meaning of the values is described by
+     * {@link HeifAuxiliaryInfo#depth()}.
+     *
+     * @param imageIndex 0 = primary image, 1.. = the other images
+     * @return the depth map or null if the image has none
+     * @throws IOException if the depth map cannot be decoded
+     */
+    public synchronized DecodedImage<short[]> decodeDepth(int imageIndex) throws IOException {
+        List<HeifAuxiliaryInfo> aux = info(imageIndex).auxiliaryImages();
+        for (int i = 0; i < aux.size(); i++) {
+            if (aux.get(i).kind() == HeifAuxiliaryInfo.Kind.DEPTH) {
+                return decodeAuxiliary16(imageIndex, i);
+            }
+        }
+        return null;
+    }
+
+    // --- sequences ---
+
+    /**
+     * @return true if the file contains an image sequence (animated AVIF,
+     * HEIF image sequence / video track) and the loaded libheif can read it
+     */
+    public synchronized boolean hasSequence() {
+        return session.hasSequence();
+    }
+
+    /**
+     * @return information about the first visual track
+     * @throws IOException if the track cannot be read
+     * @throws IllegalStateException if the file contains no sequence
+     */
+    public synchronized HeifSequenceInfo sequenceInfo() throws IOException {
+        return session.sequenceInfo();
+    }
+
+    /**
+     * Opens the first visual track to read its frames one after another. The
+     * number of frames is not stored in the file; read until the reader
+     * returns null. Several readers can be open at the same time; all are
+     * closed with this file.
+     *
+     * @return the reader, must be closed
+     * @throws IOException if the track cannot be opened
+     * @throws IllegalStateException if the file contains no sequence
+     */
+    public synchronized HeifSequenceReader openSequence() throws IOException {
+        if (!session.hasSequence()) {
+            throw new IllegalStateException("The file contains no image sequence");
+        }
+        return new HeifSequenceReader(this, session, session.openTrack());
+    }
+
+    synchronized HeifDecodingListener decodingListener() {
+        return decodingListener;
     }
 
     // --- metadata ---

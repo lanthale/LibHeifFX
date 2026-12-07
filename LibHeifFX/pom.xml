@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>org.libheiffx</groupId>
     <artifactId>LibHeifFX</artifactId>
-    <version>1.4.1</version>
+    <version>1.5.0</version>
     
     <name>LibHeifFX</name>
     <description>HEIF/HEIC/AVIF support based on the native lib libheif: as JavaFX image format provider (org.libheiffx) and as ImageIO plugin (org.libheifimageio)</description>
@@ -106,6 +106,107 @@
                     </compilerArgs>                                        
                 </configuration>
             </plugin>
+            <!--
+                Jars (like JavaFX):
+                - the main jar (no classifier) is empty; the profile "platform-dependency" of this pom
+                  adds the jar of the platform Maven runs on (classifier ${libheiffx.platform})
+                - the jars with a classifier (osx-arm64, osx-x86_64, linux-x86_64, win-x86_64) contain
+                  the classes and only the native libs of one platform
+                - the jar with the classifier "all" contains the native libs of all platforms
+                Every non empty jar is the complete module org.libheiffx: exactly one of them may be used.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <executions>
+                    <execution>
+                        <id>default-jar</id>
+                        <configuration>
+                            <!-- empty: the classes are in the platform jars -->
+                            <includes>
+                                <include>NOTHING</include>
+                            </includes>
+                            <forceCreation>true</forceCreation>
+                            <archive>
+                                <manifestEntries>
+                                    <Automatic-Module-Name>org.libheiffxEmpty</Automatic-Module-Name>
+                                </manifestEntries>
+                            </archive>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>jar-all</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>jar</goal>
+                        </goals>
+                        <configuration>
+                            <classifier>all</classifier>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>jar-osx-arm64</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>jar</goal>
+                        </goals>
+                        <configuration>
+                            <classifier>osx-arm64</classifier>
+                            <excludes>
+                                <exclude>lib/osx-x86_64/**</exclude>
+                                <exclude>lib/linux-x86_64/**</exclude>
+                                <exclude>lib/win-x86_64/**</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>jar-osx-x86_64</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>jar</goal>
+                        </goals>
+                        <configuration>
+                            <classifier>osx-x86_64</classifier>
+                            <excludes>
+                                <exclude>lib/osx-arm64/**</exclude>
+                                <exclude>lib/linux-x86_64/**</exclude>
+                                <exclude>lib/win-x86_64/**</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>jar-linux-x86_64</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>jar</goal>
+                        </goals>
+                        <configuration>
+                            <classifier>linux-x86_64</classifier>
+                            <excludes>
+                                <exclude>lib/osx-arm64/**</exclude>
+                                <exclude>lib/osx-x86_64/**</exclude>
+                                <exclude>lib/win-x86_64/**</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>jar-win-x86_64</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>jar</goal>
+                        </goals>
+                        <configuration>
+                            <classifier>win-x86_64</classifier>
+                            <excludes>
+                                <exclude>lib/osx-arm64/**</exclude>
+                                <exclude>lib/osx-x86_64/**</exclude>
+                                <exclude>lib/linux-x86_64/**</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
@@ -182,38 +283,77 @@
         </plugins>
     </build>
     <profiles>        
+        <!--
+            Selection of the platform jar for projects using LibHeifFX (like JavaFX): the profiles
+            platform-* set libheiffx.platform from the OS Maven runs on, the profile
+            platform-dependency adds the jar of this platform. For another platform a project
+            declares the dependency with the classifier and excludes LibHeifFX (see README).
+            platform-dependency is not active while LibHeifFX itself is built (.mvn/maven.config sets
+            libheiffx.build), otherwise the project would depend on itself.
+        -->
         <profile>
-            <id>unix-active</id>
-            <activation>
-                <os>
-                    <family>unix</family>
-                </os>
-            </activation>
-            <properties>
-                <platform>linux</platform>
-            </properties>
-        </profile>
-        <profile>
-            <id>windows-active</id>
-            <activation>
-                <os>
-                    <family>windows</family>
-                </os>
-            </activation>
-            <properties>
-                <platform>win</platform>
-            </properties>            
-        </profile>
-        <profile>
-            <id>mac-active</id>
+            <id>platform-osx-arm64</id>
             <activation>
                 <os>
                     <family>mac</family>
+                    <arch>aarch64</arch>
                 </os>
             </activation>
             <properties>
-                <platform>mac</platform>
+                <libheiffx.platform>osx-arm64</libheiffx.platform>
             </properties>
+        </profile>
+        <profile>
+            <id>platform-osx-x86_64</id>
+            <activation>
+                <os>
+                    <family>mac</family>
+                    <arch>x86_64</arch>
+                </os>
+            </activation>
+            <properties>
+                <libheiffx.platform>osx-x86_64</libheiffx.platform>
+            </properties>
+        </profile>
+        <profile>
+            <id>platform-linux-x86_64</id>
+            <activation>
+                <os>
+                    <name>Linux</name>
+                    <arch>amd64</arch>
+                </os>
+            </activation>
+            <properties>
+                <libheiffx.platform>linux-x86_64</libheiffx.platform>
+            </properties>
+        </profile>
+        <profile>
+            <id>platform-win-x86_64</id>
+            <activation>
+                <os>
+                    <family>windows</family>
+                    <arch>amd64</arch>
+                </os>
+            </activation>
+            <properties>
+                <libheiffx.platform>win-x86_64</libheiffx.platform>
+            </properties>
+        </profile>
+        <profile>
+            <id>platform-dependency</id>
+            <activation>
+                <property>
+                    <name>!libheiffx.build</name>
+                </property>
+            </activation>
+            <dependencies>
+                <dependency>
+                    <groupId>org.libheiffx</groupId>
+                    <artifactId>LibHeifFX</artifactId>
+                    <version>${project.version}</version>
+                    <classifier>${libheiffx.platform}</classifier>
+                </dependency>
+            </dependencies>
         </profile>
         <profile>
             <id>package</id>
