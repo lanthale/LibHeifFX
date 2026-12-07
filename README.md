@@ -28,7 +28,8 @@ HDR images (PQ/HLG) are delivered without tone mapping, HDR gain maps are delive
 
 [![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://www.paypal.com/donate/?hosted_button_id=CXWX6CAQ5MMV4)
 
-**JDK 25 is required since v1.4.0** (JavaFX 25 or later only if you use the JavaFX loader) because of the foreign linker API usage and important changes (Windows) for threading happenend in Panama in JDK21
+**JDK 25 or later is required since v1.4.0** (JavaFX 25 or later only if you use the JavaFX loader). The lib uses the Foreign Function & Memory API (FFM),
+which is final since JDK 22 (JEP 454): no `--enable-preview` is needed.
 
 **JDK 25 and JavaFX 25 is required for v1.3.1** because of the foreign linker API usage and important changes (Windows) for threading happenend in Panama in JDK21
 
@@ -128,13 +129,14 @@ Gradle and other build tools do not evaluate Maven profiles: there the classifie
 --add-exports=javafx.graphics/com.sun.javafx.iio.common=org.libheiffx
 ```
 
-- add the following lines to your java config for JDK25:
+- add the following lines to your java config for JDK 25 or later (no `--enable-preview`, the FFM API is final since JDK 22):
 ```
---enable-preview
---enable-native-access=org.libheiffx
+--enable-native-access=org.libheiffx,javafx.graphics
 --add-exports=javafx.graphics/com.sun.javafx.iio=org.libheiffx 
 --add-exports=javafx.graphics/com.sun.javafx.iio.common=org.libheiffx
 ```
+  On the class path use `--enable-native-access=ALL-UNNAMED` and `...=ALL-UNNAMED` for the exports instead.
+  Without `--enable-native-access` the JVM currently only prints a warning (JEP 472); future JDKs will block the native calls.
 
 - **Module name: org.libheiffx**
 
@@ -442,8 +444,8 @@ java --enable-native-access=org.libheiffx --module-path target/classes -m org.li
 In NetBeans: "Run File" on the class.
 
 ## Steps to create your own build:
-- OpenJDK/Adoptium 25
-- JavaFX 25
+- OpenJDK/Adoptium 25 or later (no `--enable-preview` needed)
+- JavaFX is resolved by Maven (no separate installation needed)
 - SET JAVA_HOME variable
 - Execute `mvn clean compile package -f LibHeifFX/pom.xml`; this builds the empty main jar, the platform jars and the jar with the classifier `all`
 - `LibHeifFX/.mvn/maven.config` sets `-Dlibheiffx.build=true`: it switches off the profile that makes projects using LibHeifFX depend on the platform jar,
@@ -452,7 +454,8 @@ In NetBeans: "Run File" on the class.
 - IDE Integration: execute as a maven goal `javafx:run@ide-debug` or `javafx:run@ide-profile`
 
 # Notes:
-- The lib is using heavily the foreign memory API from Java 21 including functions from the project Panama and therefore the tool `JExtract` (Must be build separately)
+- The lib uses heavily the Foreign Function & Memory API (FFM, final since Java 22, JEP 454, developed in project Panama);
+  the bindings in `org.libheif.nativ` are generated with the tool `jextract` (must be built/downloaded separately)
 - Inside of these package org.libheif.nativ above I exposed also the raw interface to libheif
 - The main class to interact with the native lib is the class `LibheifImage.java` in package `org.libheifjava` (up to v1.3.1 in package `org.libheiffx`);
   since v1.4.0 `HeifFile.java` gives access to all images and thumbnails of a file, since v1.5.0 also to auxiliary images and sequences
