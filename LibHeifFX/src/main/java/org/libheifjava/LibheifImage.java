@@ -1,20 +1,22 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package org.libheifjava;
 
 import com.drew.imaging.heif.HeifMetadataReader;
 import com.drew.metadata.Directory;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.Tag;
+import com.drew.metadata.exif.ExifDirectoryBase;
+import com.drew.metadata.exif.ExifIFD0Directory;
+import com.drew.metadata.exif.ExifSubIFDDirectory;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.lang.foreign.*;
@@ -27,6 +29,11 @@ import java.lang.invoke.MethodHandle;
  * @author Clemens Lanthaler
  */
 public class LibheifImage {
+
+    private static final Logger LOG = Logger.getLogger(LibheifImage.class.getName());
+
+    /** ICC curve tags of metadata-extractor which only contain binary garbage as description */
+    private static final Set<String> IGNORED_TAG_NAMES = Set.of("Red TRC", "Green TRC", "Blue TRC");
 
     private static String arch;
 
@@ -149,10 +156,10 @@ public class LibheifImage {
         if (loadLibraryFromJar != null) {
             return; // already loaded (e.g. by the JavaFX loader and the ImageIO plugin)
         }
-        Logger.getLogger(LibheifImage.class.getName()).log(Level.FINEST, null, "Init native libs...");
+        LOG.finest("Init native libs...");
         operatingSystem = System.getProperty("os.name").toUpperCase();
         arch = System.getProperty("os.arch").toUpperCase();
-        Logger.getLogger(LibheifImage.class.getName()).log(Level.FINEST, null, "OS was: " + operatingSystem);
+        LOG.log(Level.FINEST, "OS: {0}, arch: {1}", new Object[]{operatingSystem, arch});
         if (tempDir == null) {
             // fixed directory per libheif version: extracted once, reused by every start
             tempDir = NativeUtils.defaultDirectory(LIBHEIF_VERSION).getAbsolutePath();
@@ -175,17 +182,18 @@ public class LibheifImage {
             throw new IOException("Unsupported platform: " + operatingSystem + " / " + arch);
         }
 
-        Logger.getLogger(LibheifImage.class.getName()).log(Level.FINEST, null, "loadLibraryFromJar: " + Arrays.toString(libs) + " , tempdir: " + tempDir);
+        if (LOG.isLoggable(Level.FINEST)) {
+            LOG.log(Level.FINEST, "loadLibraryFromJar: {0}, tempdir: {1}", new Object[]{Arrays.toString(libs), tempDir});
+        }
         for (String strTemp : libs) {
             System.load(strTemp);
         }
         loaderLookup = SymbolLookup.loaderLookup();
-        if (extractedPlugins != null) {
-            initLibheifWithPlugins(new File(extractedPlugins[0]).getParent());
-        }
+        initLibheif(extractedPlugins == null ? null : new File(extractedPlugins[0]).getParent());
+        checkRuntime();
         // set at the end: only fully loaded libs count as loaded
         loadLibraryFromJar = libs;
-        Logger.getLogger(LibheifImage.class.getName()).log(Level.FINEST, null, "Init native libs...finished");
+        LOG.finest("Init native libs...finished");
     }
 
     /**
@@ -202,43 +210,85 @@ public class LibheifImage {
     }
 
     /**
-     * Calls heif_init() and loads the codec plugins from the given directory
-     * with heif_load_plugins(). Since libheif 1.14 the decoders (libde265,
-     * dav1d, aom, ...) are separate plugins and must be loaded explicitly,
-     * because the plugin directory compiled into libheif does not exist on the
-     * target system.
+     * Calls heif_init() (on every platform) and, if a plugin directory is
+     * given, loads the codec plugins from it with heif_load_plugins(). Since
+     * libheif 1.14 the decoders (libde265, dav1d, aom, ...) are separate
+     * plugins and must be loaded explicitly, because the plugin directory
+     * compiled into libheif does not exist on the target system.
      *
      * The functions are not part of the jextract generated bindings
      * (org.libheif.nativ) and are therefore bound here manually.
+     *
+     * @param pluginDir directory of the extracted plugins or null if the
+     * codecs are compiled into libheif
+     * @throws IOException if libheif cannot be initialized or no plugin could
+     * be loaded
      */
-    private static void initLibheifWithPlugins(String pluginDir) {
+    private static void initLibheif(String pluginDir) throws IOException {
         Linker linker = Linker.nativeLinker();
         GroupLayout errorLayout = org.libheif.nativ.heif_error.layout();
         try (Arena arena = Arena.ofConfined()) {
-            MethodHandle heifInit = linker.downcallHandle(
-                    loaderLookup.findOrThrow("heif_init"),
-                    FunctionDescriptor.of(errorLayout, ValueLayout.ADDRESS));
-            MemorySegment err = (MemorySegment) heifInit.invokeExact((SegmentAllocator) arena, MemorySegment.NULL);
-            logHeifError("heif_init", err);
-
+            var heifInitSymbol = loaderLookup.find("heif_init");
+            if (heifInitSymbol.isPresent()) {
+                MethodHandle heifInit = linker.downcallHandle(heifInitSymbol.get(),
+                        FunctionDescriptor.of(errorLayout, ValueLayout.ADDRESS));
+                MemorySegment err = (MemorySegment) heifInit.invokeExact((SegmentAllocator) arena, MemorySegment.NULL);
+                checkError(err, "heif_init failed");
+            } else {
+                LOG.warning("heif_init not found: the bundled libheif is older than 1.13");
+            }
+            if (pluginDir == null) {
+                return;
+            }
             MethodHandle heifLoadPlugins = linker.downcallHandle(
                     loaderLookup.findOrThrow("heif_load_plugins"),
                     FunctionDescriptor.of(errorLayout, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
             MemorySegment nLoaded = arena.allocate(ValueLayout.JAVA_INT);
-            err = (MemorySegment) heifLoadPlugins.invokeExact((SegmentAllocator) arena, arena.allocateFrom(pluginDir), MemorySegment.NULL, nLoaded, 0);
+            MemorySegment err = (MemorySegment) heifLoadPlugins.invokeExact((SegmentAllocator) arena, arena.allocateFrom(pluginDir), MemorySegment.NULL, nLoaded, 0);
+            int loaded = nLoaded.get(ValueLayout.JAVA_INT, 0);
+            if (loaded == 0) {
+                checkError(err, "Cannot load libheif plugins from " + pluginDir);
+                throw new IOException("No libheif codec plugin could be loaded from " + pluginDir);
+            }
+            // some plugins may fail (e.g. missing optional dependency), the others still work
             logHeifError("heif_load_plugins", err);
-            Logger.getLogger(LibheifImage.class.getName()).log(Level.FINE, "libheif: {0} plugins loaded from {1}", new Object[]{nLoaded.get(ValueLayout.JAVA_INT, 0), pluginDir});
+            LOG.log(Level.FINE, "libheif: {0} plugins loaded from {1}", new Object[]{loaded, pluginDir});
+        } catch (IOException ex) {
+            throw ex;
         } catch (Throwable ex) {
-            Logger.getLogger(LibheifImage.class.getName()).log(Level.SEVERE, "Cannot initialize libheif plugins from " + pluginDir, ex);
+            throw new IOException("Cannot initialize libheif" + (pluginDir == null ? "" : " plugins from " + pluginDir), ex);
         }
     }
 
-    private static void logHeifError(String function, MemorySegment err) {
+    /**
+     * Logs the version of the loaded libheif and warns if it differs from
+     * {@link #LIBHEIF_VERSION} or if decoders for HEIC/AVIF are missing.
+     */
+    private static void checkRuntime() {
+        try {
+            String version = org.libheif.nativ.heif_h.heif_get_version().reinterpret(Long.MAX_VALUE).getString(0);
+            if (!LIBHEIF_VERSION.equals(version)) {
+                LOG.log(Level.WARNING, "Loaded libheif {0} differs from the expected version {1}", new Object[]{version, LIBHEIF_VERSION});
+            } else {
+                LOG.log(Level.FINE, "libheif {0} loaded", version);
+            }
+            boolean hevc = org.libheif.nativ.heif_h.heif_have_decoder_for_format(org.libheif.nativ.heif_h.heif_compression_HEVC()) != 0;
+            boolean av1 = org.libheif.nativ.heif_h.heif_have_decoder_for_format(org.libheif.nativ.heif_h.heif_compression_AV1()) != 0;
+            if (!hevc || !av1) {
+                LOG.log(Level.WARNING, "libheif decoders available: HEIC/HEVC={0}, AVIF/AV1={1}", new Object[]{hevc, av1});
+            }
+        } catch (Throwable ex) {
+            // only diagnostics (e.g. symbol missing in an older libheif)
+            LOG.log(Level.FINE, "Cannot query libheif version/decoders", ex);
+        }
+    }
+
+    static void logHeifError(String function, MemorySegment err) {
         int code = org.libheif.nativ.heif_error.code(err);
         if (code != 0) {
             MemorySegment msg = org.libheif.nativ.heif_error.message(err);
-            String text = msg.equals(MemorySegment.NULL) ? "" : msg.reinterpret(Long.MAX_VALUE).getString(0);
-            Logger.getLogger(LibheifImage.class.getName()).log(Level.WARNING, "{0} returned error {1}/{2}: {3}",
+            String text = msg.equals(MemorySegment.NULL) ? "" : msg.reinterpret(Long.MAX_VALUE).getString(0).strip();
+            LOG.log(Level.WARNING, "{0} returned error {1}/{2}: {3}",
                     new Object[]{function, code, org.libheif.nativ.heif_error.subcode(err), text});
         }
     }
@@ -253,6 +303,280 @@ public class LibheifImage {
         return loadLibraryFromJar != null;
     }
 
+    // --- configuration (applies to every new decoding) ---
+
+    /** Maximum pixels of an RGBA byte array: (2^31 - 9) / 4 */
+    private static final long MAX_JAVA_ARRAY_PIXELS = (Integer.MAX_VALUE - 8) / 4;
+
+    private static volatile int maxDecodingThreads = Runtime.getRuntime().availableProcessors();
+    private static volatile long maxImagePixels = MAX_JAVA_ARRAY_PIXELS;
+
+    /**
+     * Sets the maximum number of threads libheif uses to decode the tiles of
+     * a grid image in parallel (iPhone HEICs consist of 512x512 tiles).
+     * Default: number of available processors.
+     *
+     * @param threads number of threads, &gt;= 1
+     */
+    public static void setMaxDecodingThreads(int threads) {
+        if (threads < 1) {
+            throw new IllegalArgumentException("threads < 1: " + threads);
+        }
+        maxDecodingThreads = threads;
+    }
+
+    /**
+     * @return maximum number of threads for decoding one image
+     */
+    public static int getMaxDecodingThreads() {
+        return maxDecodingThreads;
+    }
+
+    /**
+     * Sets the maximum image size in pixels libheif accepts (security limit
+     * against "decompression bombs"). Larger images are rejected with a
+     * {@link HeifException} ({@link HeifException#isSecurityLimitExceeded()})
+     * before any memory is allocated for the pixels. Default and maximum:
+     * the largest image that fits into a Java RGBA byte array (~536 MPixel).
+     *
+     * @param pixels maximum number of pixels (width * height), &gt; 0
+     */
+    public static void setMaxImagePixels(long pixels) {
+        if (pixels <= 0) {
+            throw new IllegalArgumentException("pixels <= 0: " + pixels);
+        }
+        maxImagePixels = Math.min(pixels, MAX_JAVA_ARRAY_PIXELS);
+    }
+
+    /**
+     * @return maximum image size in pixels
+     */
+    public static long getMaxImagePixels() {
+        return maxImagePixels;
+    }
+
+    private static volatile boolean convertToSrgb = true;
+
+    /**
+     * Enables/disables the conversion of images with an embedded ICC profile
+     * (e.g. Display P3 of iPhone photos) to sRGB. Default: enabled, because
+     * Java2D, ImageIO and JavaFX assume sRGB pixels; without conversion the
+     * colors of wide gamut images look washed out.
+     * <p>
+     * Note: only ICC profiles are converted. Images that only declare their
+     * color space with nclx (common for AVIF) are returned unconverted.
+     *
+     * @param convert true to convert to sRGB
+     */
+    public static void setConvertToSrgb(boolean convert) {
+        convertToSrgb = convert;
+    }
+
+    /**
+     * @return true if images with an ICC profile are converted to sRGB
+     */
+    public static boolean isConvertToSrgb() {
+        return convertToSrgb;
+    }
+
+    private HeifDecodingListener decodingListener;
+
+    /**
+     * Sets the listener for progress and cancellation of the following
+     * decodings of this instance.
+     *
+     * @param listener the listener or null
+     */
+    public synchronized void setDecodingListener(HeifDecodingListener listener) {
+        this.decodingListener = listener;
+    }
+
+    // --- image information without decoding ---
+
+    /**
+     * Reads the information of the primary image of the file given in the
+     * constructor without decoding the image (fast: only the container
+     * boxes are parsed).
+     *
+     * @return information about the primary image
+     * @throws IOException if the file cannot be read
+     */
+    public HeifImageInfo readInfo() throws IOException {
+        return readInfo(null, requireFile(), 0);
+    }
+
+    /**
+     * Reads the information of the primary image of the given HEIF/AVIF file
+     * content without decoding the image.
+     *
+     * @param sourceFileAsByteArray the raw bytes of the HEIF/AVIF file
+     * @return information about the primary image
+     * @throws IOException if the bytes cannot be parsed
+     */
+    public HeifImageInfo readInfo(byte[] sourceFileAsByteArray) throws IOException {
+        return readInfo(requireBytes(sourceFileAsByteArray), null, 0);
+    }
+
+    /**
+     * Reads the information of an image of the given HEIF/AVIF file content
+     * without decoding it.
+     *
+     * @param sourceFileAsByteArray the raw bytes of the HEIF/AVIF file
+     * @param imageIndex 0 = primary image, 1.. = the other top level images in
+     * file order (see {@link HeifImageInfo#numberOfImages()})
+     * @return information about the image
+     * @throws IOException if the bytes cannot be parsed
+     */
+    public HeifImageInfo readInfo(byte[] sourceFileAsByteArray, int imageIndex) throws IOException {
+        return readInfo(requireBytes(sourceFileAsByteArray), null, imageIndex);
+    }
+
+    private synchronized HeifImageInfo readInfo(byte[] bytes, String fileName, int imageIndex) throws IOException {
+        try (HeifSession session = new HeifSession(bytes, fileName)) {
+            HeifImageInfo info = session.info(imageIndex);
+            imageWidth = info.width();
+            imageHeight = info.height();
+            return info;
+        }
+    }
+
+    // --- metadata blocks ---
+
+    /**
+     * Returns the Exif data of the primary image as TIFF structure (starting
+     * with "II*\0" or "MM\0*"), e.g. for an Exif parser.
+     *
+     * @param sourceFileAsByteArray the raw bytes of the HEIF/AVIF file
+     * @return the Exif data or null if there is none
+     * @throws IOException if the bytes cannot be parsed
+     */
+    public byte[] readExif(byte[] sourceFileAsByteArray) throws IOException {
+        return metadata(requireBytes(sourceFileAsByteArray), null, true);
+    }
+
+    /**
+     * Returns the Exif data of the primary image of the file given in the
+     * constructor as TIFF structure.
+     *
+     * @return the Exif data or null if there is none
+     * @throws IOException if the file cannot be read
+     */
+    public byte[] readExif() throws IOException {
+        return metadata(null, requireFile(), true);
+    }
+
+    /**
+     * Returns the XMP packet (RDF/XML) of the primary image.
+     *
+     * @param sourceFileAsByteArray the raw bytes of the HEIF/AVIF file
+     * @return the XMP data (UTF-8) or null if there is none
+     * @throws IOException if the bytes cannot be parsed
+     */
+    public byte[] readXmp(byte[] sourceFileAsByteArray) throws IOException {
+        return metadata(requireBytes(sourceFileAsByteArray), null, false);
+    }
+
+    /**
+     * Returns the XMP packet (RDF/XML) of the primary image of the file given
+     * in the constructor.
+     *
+     * @return the XMP data (UTF-8) or null if there is none
+     * @throws IOException if the file cannot be read
+     */
+    public byte[] readXmp() throws IOException {
+        return metadata(null, requireFile(), false);
+    }
+
+    private synchronized byte[] metadata(byte[] bytes, String fileName, boolean exif) throws IOException {
+        try (HeifSession session = new HeifSession(bytes, fileName)) {
+            return exif ? session.readExif(0) : session.readXmp(0);
+        }
+    }
+
+    // --- decoding ---
+
+    /**
+     * Decodes the primary image of the given HEIF/AVIF file content into
+     * RGBA bytes (R, G, B, A per pixel, rows without padding), e.g. for the
+     * JavaFX image type RGBA.
+     *
+     * @param sourceFileAsByteArray the raw bytes of the HEIF/AVIF file
+     * @return the decoded image
+     * @throws IOException if the bytes cannot be decoded (usually a
+     * {@link HeifException})
+     */
+    @SuppressWarnings("unchecked")
+    public DecodedImage<byte[]> decodeRgba(byte[] sourceFileAsByteArray) throws IOException {
+        return (DecodedImage<byte[]>) decode(requireBytes(sourceFileAsByteArray), null, 0, -1, 0, 0, HeifSession.PixelFormat.RGBA);
+    }
+
+    /**
+     * Decodes an image of the given HEIF/AVIF file content into bytes: R, G, B
+     * if the image has no alpha channel (25% less memory), otherwise R, G, B,
+     * A (see {@link DecodedImage#alpha()}).
+     * <p>
+     * If minWidth or minHeight is &gt; 0 and the image has a thumbnail with at
+     * least this size, the smallest such thumbnail is decoded instead of the
+     * full image (much faster for previews).
+     *
+     * @param sourceFileAsByteArray the raw bytes of the HEIF/AVIF file
+     * @param imageIndex 0 = primary image, 1.. = the other top level images
+     * @param minWidth minimum width of a thumbnail to use, &lt;= 0 = any
+     * @param minHeight minimum height of a thumbnail to use, &lt;= 0 = any;
+     * if both are &lt;= 0 the full image is decoded
+     * @return the decoded image
+     * @throws IOException if the bytes cannot be decoded (usually a
+     * {@link HeifException})
+     */
+    @SuppressWarnings("unchecked")
+    public DecodedImage<byte[]> decodeBytes(byte[] sourceFileAsByteArray, int imageIndex, int minWidth, int minHeight) throws IOException {
+        return (DecodedImage<byte[]>) decode(requireBytes(sourceFileAsByteArray), null, imageIndex, -1, minWidth, minHeight, HeifSession.PixelFormat.RGB_OR_RGBA);
+    }
+
+    /**
+     * Decodes the primary image of the given HEIF/AVIF file content into ARGB
+     * ints (0xAARRGGBB, rows without padding), e.g. for
+     * BufferedImage.TYPE_INT_ARGB.
+     *
+     * @param sourceFileAsByteArray the raw bytes of the HEIF/AVIF file
+     * @return the decoded image
+     * @throws IOException if the bytes cannot be decoded (usually a
+     * {@link HeifException})
+     */
+    public DecodedImage<int[]> decodeArgb(byte[] sourceFileAsByteArray) throws IOException {
+        return decodeArgb(sourceFileAsByteArray, 0, -1);
+    }
+
+    /**
+     * Decodes an image or one of its thumbnails of the given HEIF/AVIF file
+     * content into ARGB ints (0xAARRGGBB, rows without padding).
+     *
+     * @param sourceFileAsByteArray the raw bytes of the HEIF/AVIF file
+     * @param imageIndex 0 = primary image, 1.. = the other top level images
+     * @param thumbnailIndex index of the thumbnail (see
+     * {@link HeifImageInfo#thumbnails()}) or -1 for the image itself
+     * @return the decoded image
+     * @throws IOException if the bytes cannot be decoded (usually a
+     * {@link HeifException})
+     */
+    @SuppressWarnings("unchecked")
+    public DecodedImage<int[]> decodeArgb(byte[] sourceFileAsByteArray, int imageIndex, int thumbnailIndex) throws IOException {
+        return (DecodedImage<int[]>) decode(requireBytes(sourceFileAsByteArray), null, imageIndex, thumbnailIndex, 0, 0, HeifSession.PixelFormat.ARGB);
+    }
+
+    /**
+     * Decodes the primary image of the file given in the constructor into
+     * ARGB ints (0xAARRGGBB, rows without padding).
+     *
+     * @return the decoded image
+     * @throws IOException if the file cannot be decoded (usually a
+     * {@link HeifException})
+     */
+    @SuppressWarnings("unchecked")
+    public DecodedImage<int[]> decodeArgb() throws IOException {
+        return (DecodedImage<int[]>) decode(null, requireFile(), 0, -1, 0, 0, HeifSession.PixelFormat.ARGB);
+    }
+
     /**
      * Loading the native image from the given stream and give it as byte array
      * back
@@ -261,15 +585,10 @@ public class LibheifImage {
      * @return an array of rgba bytes (R, G, B, A per pixel) of the image which
      * can be feed to the image class
      * @throws IOException if the given byte array cannot be read
+     * @see #decodeRgba(byte[])
      */
     public byte[] readPixelDataFromStream(byte[] sourceFileAsByteArray) throws IOException {
-        if (sourceFileAsByteArray == null) {
-            throw new IllegalArgumentException("sourceFileAsByteArray == null!");
-        }
-        int[] data = decode(sourceFileAsByteArray, null);
-        byte[] retData = new byte[imageWidth * imageHeight * getNumBands()];
-        IntToByte(retData, data, imageWidth * imageHeight);
-        return retData;
+        return decodeRgba(sourceFileAsByteArray).pixels();
     }
 
     /**
@@ -280,193 +599,116 @@ public class LibheifImage {
      * @param sourceFileAsByteArray the raw bytes of the HEIF/AVIF file
      * @return ARGB pixels, row by row without padding
      * @throws IOException if the given byte array cannot be decoded
+     * @see #decodeArgb(byte[])
      */
     public int[] readArgbPixelDataFromBytes(byte[] sourceFileAsByteArray) throws IOException {
-        if (sourceFileAsByteArray == null) {
-            throw new IllegalArgumentException("sourceFileAsByteArray == null!");
-        }
-        return rgbaToArgb(decode(sourceFileAsByteArray, null));
+        return decodeArgb(sourceFileAsByteArray).pixels();
     }
 
     /**
-     * Decodes the primary image either from memory or from a file into
-     * interleaved RGBA, one int per pixel in native (little endian) order
-     * (0xAABBGGRR), without row padding.
+     * Reads from give URL as string the file. Please use the constructor
+     * LibheifImage(String imageFile) before.
+     *
+     * @return ARGB pixels (0xAARRGGBB), row by row without padding
+     * @throws IOException if the given file cannot be read
+     * @see #decodeArgb()
      */
-    private synchronized int[] decode(byte[] bytes, String fileName) throws IOException {
-        if (loadLibraryFromJar == null) {
-            Logger.getLogger(LibheifImage.class.getName()).log(Level.SEVERE, null, "Please call loadLibs as static method first!");
-            throw new IllegalArgumentException("Please call loadLibs as static method first!");
+    public int[] readPixelData() throws IOException {
+        return decodeArgb().pixels();
+    }
+
+    private String requireFile() {
+        if (imageFileURL == null) {
+            throw new IllegalArgumentException("imageFileURL == null!");
         }
-        try (var scope = Arena.ofShared()) {
-            MemorySegment ctx = org.libheif.nativ.heif_h.heif_context_alloc();
-            MemorySegment handle = MemorySegment.NULL;
-            MemorySegment image = MemorySegment.NULL;
-            try {
-                MemorySegment errorOpening;
-                if (bytes != null) {
-                    MemorySegment nativeBytes = scope.allocateFrom(ValueLayout.JAVA_BYTE, bytes);
-                    errorOpening = org.libheif.nativ.heif_h.heif_context_read_from_memory_without_copy(scope, ctx, nativeBytes, nativeBytes.byteSize(), MemorySegment.NULL);
-                } else {
-                    errorOpening = org.libheif.nativ.heif_h.heif_context_read_from_file(scope, ctx, scope.allocateFrom(fileName), MemorySegment.NULL);
-                }
-                checkError(errorOpening, "Cannot open image file because reading of file data is not possible");
+        return imageFileURL;
+    }
 
-                MemorySegment handleSeg = scope.allocate(org.libheif.nativ.heif_h.C_POINTER);
-                checkError(org.libheif.nativ.heif_h.heif_context_get_primary_image_handle(scope, ctx, handleSeg),
-                        "Cannot open image file because codec is not supported");
-                handle = handleSeg.get(ValueLayout.ADDRESS, 0);
+    private static byte[] requireBytes(byte[] bytes) {
+        if (bytes == null) {
+            throw new IllegalArgumentException("sourceFileAsByteArray == null!");
+        }
+        return bytes;
+    }
 
-                MemorySegment imageSeg = scope.allocate(org.libheif.nativ.heif_h.C_POINTER);
-                checkError(org.libheif.nativ.heif_h.heif_decode_image(scope, handle, imageSeg, org.libheif.nativ.heif_h.heif_colorspace_RGB(), org.libheif.nativ.heif_h.heif_chroma_interleaved_RGBA(), MemorySegment.NULL),
-                        "Cannot decode image");
-                image = imageSeg.get(ValueLayout.ADDRESS, 0);
-
-                int channel = org.libheif.nativ.heif_h.heif_channel_interleaved();
-                imageHeight = org.libheif.nativ.heif_h.heif_image_get_height(image, channel);
-                imageWidth = org.libheif.nativ.heif_h.heif_image_get_width(image, channel);
-                imageBits = org.libheif.nativ.heif_h.heif_image_get_bits_per_pixel(image, channel);
-                imageColors = 4;
-
-                MemorySegment strideSegm = scope.allocate(org.libheif.nativ.heif_h.C_INT);
-                MemorySegment imageData = org.libheif.nativ.heif_h.heif_image_get_plane_readonly(image, channel, strideSegm);
-                stride = strideSegm.get(ValueLayout.JAVA_INT, 0);
-                // stride may contain row padding, therefore copy row by row
-                MemorySegment plane = imageData.reinterpret((long) stride * imageHeight);
-                int[] data = new int[imageWidth * imageHeight];
-                for (int y = 0; y < imageHeight; y++) {
-                    MemorySegment.copy(plane, ValueLayout.JAVA_INT_UNALIGNED, (long) stride * y, data, y * imageWidth, imageWidth);
-                }
-                return data;
-            } finally {
-                if (!image.equals(MemorySegment.NULL)) {
-                    org.libheif.nativ.heif_h.heif_image_release(image);
-                }
-                if (!handle.equals(MemorySegment.NULL)) {
-                    org.libheif.nativ.heif_h.heif_image_handle_release(handle);
-                }
-                org.libheif.nativ.heif_h.heif_context_free(ctx);
-            }
+    /**
+     * Decodes an image (or a thumbnail) either from memory or from a file,
+     * see {@link HeifSession#decode}.
+     */
+    private synchronized DecodedImage<?> decode(byte[] bytes, String fileName, int imageIndex, int thumbnailIndex,
+            int minWidth, int minHeight, HeifSession.PixelFormat format) throws IOException {
+        try (HeifSession session = new HeifSession(bytes, fileName)) {
+            DecodedImage<?> result = session.decode(imageIndex, thumbnailIndex, minWidth, minHeight, format, decodingListener);
+            // legacy getters
+            int bytesPerPixel = format == HeifSession.PixelFormat.ARGB ? 4 : result.bytesPerPixel();
+            imageWidth = result.width();
+            imageHeight = result.height();
+            imageBits = bytesPerPixel * 8;
+            imageColors = bytesPerPixel;
+            stride = result.width() * bytesPerPixel;
+            return result;
         }
     }
 
-    private static void checkError(MemorySegment error, String text) throws IOException {
+    static void checkError(MemorySegment error, String text) throws HeifException {
         int errorcode = org.libheif.nativ.heif_error.code(error);
         if (errorcode != 0) {
             MemorySegment msg = org.libheif.nativ.heif_error.message(error);
-            String detail = msg.equals(MemorySegment.NULL) ? "" : ": " + msg.reinterpret(Long.MAX_VALUE).getString(0);
-            throw new IOException(text + " (" + errorcode + "/" + org.libheif.nativ.heif_error.subcode(error) + detail + ")!");
+            String detail = msg.equals(MemorySegment.NULL) ? "" : msg.reinterpret(Long.MAX_VALUE).getString(0).strip();
+            throw new HeifException(text, errorcode, org.libheif.nativ.heif_error.subcode(error), detail);
         }
-    }
-
-    private static int[] rgbaToArgb(int[] data) {
-        for (int i = 0; i < data.length; i++) {
-            int rgba = data[i];
-            int r = (rgba) & 0xFF;
-            int g = (rgba >> 8) & 0xFF;
-            int b = (rgba >> 16) & 0xFF;
-            int a = (rgba >> 24) & 0xFF;
-            data[i] = (a << 24 | r << 16 | g << 8 | b);
-        }
-        return data;
-    }
-
-    private int IntToByte(byte arrayDst[], int arrayOrg[], int maxOrg) {
-        int i;
-        int idxDst;
-        int maxDst;
-        //
-        maxDst = maxOrg * getNumBands();
-        //
-        if (arrayDst == null) {
-            return 0;
-        }
-        if (arrayOrg == null) {
-            return 0;
-        }
-        if (arrayDst.length < maxDst) {
-            return 0;
-        }
-        if (arrayOrg.length < maxOrg) {
-            return 0;
-        }
-        //
-        idxDst = 0;
-        for (i = 0; i < maxOrg; i++) {
-            // Copia o int, byte a byte.
-            arrayDst[idxDst] = (byte) (arrayOrg[i]);
-            idxDst++;
-            arrayDst[idxDst] = (byte) (arrayOrg[i] >> 8);
-            idxDst++;
-            arrayDst[idxDst] = (byte) (arrayOrg[i] >> 16);
-            idxDst++;
-            arrayDst[idxDst] = (byte) (arrayOrg[i] >> 24);
-            idxDst++;
-        }
-        //
-        return idxDst;
     }
 
     /**
-     * Reads from give URL as string the file. Please use before constructor
-     * LibrawImage(String imageFile)
+     * Retrieves the metadata (Exif, XMP, ICC, ...) of the file given in the
+     * constructor. The native libs are not required.
      *
-     * @return int array of RGB values which can be further processed
-     * @throws IOException if the given file cannot be read
-     */
-    public synchronized int[] readPixelData() throws IOException {
-        if (imageFileURL == null) {
-            throw new IllegalArgumentException("imageFileURL == null!");
-        }
-        return rgbaToArgb(decode(null, imageFileURL));
-    }
-
-    /**
-     * Convert RGB byte array to the corresponding INT values for javafx
+     * Note: libheif already applies the HEIF transformations (irot/imir) when
+     * decoding; the Exif orientation must not be applied a second time.
      *
-     * @param rawBytes byte array of RGB bytes
-     * @return an int array of the RGB bytes
-     */
-    private synchronized int[] convertToINT(byte[] rawBytes) {
-        int[] raw = new int[rawBytes.length * 4 / 3];
-        for (int j = 0; j < rawBytes.length / 3; j++) {
-            raw[j] = 0xFF000000
-                    | ((rawBytes[3 * j + 0] & 0xFF) << 16)
-                    | ((rawBytes[3 * j + 1] & 0xFF) << 8)
-                    | ((rawBytes[3 * j + 2] & 0xFF));
-        }
-        return raw;
-    }
-
-    /**
-     * Retrievs for the given file in the constructor the metadata Important:
-     * The timestamps are in EpocheInSeconds and not milliseconds
-     *
-     * @return Hashmap of all meta data
-     * @throws IOException
+     * @return map of tag name to description (on duplicate tag names the last
+     * directory wins)
+     * @throws IOException if the file cannot be read
      */
     public HashMap<String, String> getMetaData() throws IOException {
         if (imageFileURL == null) {
-            Logger.getLogger(LibheifImage.class.getName()).log(Level.FINEST, null, "imageFileURL == null! " + imageFileURL);
             throw new IllegalArgumentException("imageFileURL == null!");
-        }
-        if (loadLibraryFromJar == null) {
-            Logger.getLogger(LibheifImage.class.getName()).log(Level.FINEST, null, "Please call loadLibs as static method first!");
-            throw new IllegalArgumentException("Please call loadLibs as static method first!");
         }
         HashMap<String, String> retMap = new HashMap<>();
         Metadata metadata;
-        FileInputStream in = new FileInputStream(new File(imageFileURL));
-        metadata = HeifMetadataReader.readMetadata(in);
-        String invalidTagNames = "Red TRC;Green TRC;Blue TRC";
+        try (InputStream in = new FileInputStream(new File(imageFileURL))) {
+            metadata = HeifMetadataReader.readMetadata(in);
+        }
+        fillCameraInfo(metadata);
         for (Directory directory : metadata.getDirectories()) {
             for (Tag tag : directory.getTags()) {
-                if (!invalidTagNames.contains(tag.getTagName())) {
+                if (!IGNORED_TAG_NAMES.contains(tag.getTagName())) {
                     retMap.put(tag.getTagName(), tag.getDescription());
                 }
             }
         }
         return retMap;
+    }
+
+    private static final DateTimeFormatter EXIF_DATE = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss");
+
+    private void fillCameraInfo(Metadata metadata) {
+        ExifIFD0Directory ifd0 = metadata.getFirstDirectoryOfType(ExifIFD0Directory.class);
+        ExifSubIFDDirectory sub = metadata.getFirstDirectoryOfType(ExifSubIFDDirectory.class);
+        if (ifd0 != null && ifd0.getString(ExifDirectoryBase.TAG_MODEL) != null) {
+            cameraModel = ifd0.getString(ExifDirectoryBase.TAG_MODEL).trim();
+        }
+        String date = sub != null ? sub.getString(ExifDirectoryBase.TAG_DATETIME_ORIGINAL) : null;
+        if (date == null && ifd0 != null) {
+            date = ifd0.getString(ExifDirectoryBase.TAG_DATETIME);
+        }
+        if (date != null) {
+            try {
+                shootingDateTime = LocalDateTime.parse(date.trim(), EXIF_DATE);
+            } catch (DateTimeParseException ex) {
+                LOG.log(Level.FINE, "Cannot parse Exif date {0}", date);
+            }
+        }
     }
 
     /**
@@ -484,7 +726,6 @@ public class LibheifImage {
      * @return width as short (int) of the native image
      */
     public int getImageWidth() {
-        Logger.getLogger(LibheifImage.class.getName()).log(Level.FINEST, null, "Native image width " + imageWidth);
         return imageWidth;
     }
 
@@ -494,17 +735,17 @@ public class LibheifImage {
      * @return height as short (int) of the given image
      */
     public int getImageHeight() {
-        Logger.getLogger(LibheifImage.class.getName()).log(Level.FINEST, null, "Native image height " + imageHeight);
         return imageHeight;
     }
 
     /**
-     * Image bit depth (e.g. 16bit, 8 bit, ...)
+     * Bits per pixel of the last returned pixel data (24 for RGB, 32 for
+     * RGBA/ARGB), not the bit depth of the source image (see
+     * {@link HeifImageInfo#bitDepth()})
      *
-     * @return the image bits
+     * @return the bits per pixel
      */
     public int getImageBits() {
-        Logger.getLogger(LibheifImage.class.getName()).log(Level.FINEST, null, "Native image bits " + imageBits);
         return imageBits;
     }
 
@@ -514,32 +755,38 @@ public class LibheifImage {
      * @return if RGB or ARGB (3 or 4 color model)
      */
     public int getImageColors() {
-        Logger.getLogger(LibheifImage.class.getName()).log(Level.FINEST, null, "Native image colors " + imageColors);
         return imageColors;
     }
 
     /**
-     * One line of the native image
+     * Bytes per row of the last returned pixel data (no padding)
      *
-     * @return line of the image
+     * @return stride in bytes
      */
     public int getStride() {
         return stride;
     }
 
     /**
-     * same as getStride but without the including the width of the image
+     * Bytes per pixel of the last returned pixel data
      *
-     * @return numBands
+     * @return number of bands (3 or 4)
      */
     public int getNumBands() {
         return (imageBits / 8);
     }
 
+    /**
+     * @return camera model from Exif, available after {@link #getMetaData()}
+     */
     public String getCameraModel() {
         return cameraModel;
     }
 
+    /**
+     * @return date/time of the shot (Exif DateTimeOriginal, local time of the
+     * camera), available after {@link #getMetaData()}
+     */
     public LocalDateTime getShootingDateTime() {
         return shootingDateTime;
     }

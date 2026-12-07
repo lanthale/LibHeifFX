@@ -11,7 +11,7 @@ import com.sun.javafx.iio.ImageMetadata;
 import com.sun.javafx.iio.ImageStorage;
 import com.sun.javafx.iio.common.ImageLoaderImpl;
 import com.sun.javafx.iio.common.ImageTools;
-import java.io.ByteArrayOutputStream;
+import org.libheifjava.DecodedImage;
 import org.libheifjava.LibheifImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,6 +26,8 @@ import javafx.stage.Screen;
  * @author Clemens Lanthaler
  */
 public class HEIFImageLoader extends ImageLoaderImpl {
+
+    private static final Logger LOG = Logger.getLogger(HEIFImageLoader.class.getName());
 
     private final InputStream input;
     private float maxPixelScale = 0;
@@ -71,44 +73,44 @@ public class HEIFImageLoader extends ImageLoaderImpl {
         if (0 != imageIndex) {
             return null;
         }        
-        Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.FINEST, null, "locking native call " + accessLock.isLocked());
+        LOG.log(Level.FINEST, "locking native call " + accessLock.isLocked());
         accessLock.lock();
 
         ByteBuffer imageData = null;
+        DecodedImage<byte[]> decoded = null;
         int rawImageWidth = -1;
         int rawImageHeight = -1;
         int rawImageStride = 0;        
         try {
             updateImageProgress(0);
             long start = System.currentTimeMillis();            
-            imageData = getImageData(libheif);            
-            double diff = (System.currentTimeMillis() - start) / 1000;
-            Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.FINE, null, "Raw loading took: " + diff + "s");
-            updateImageProgress(lastPercentDone+1);                        
-            rawImageWidth = libheif.getImageWidth();            
-            Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.FINEST, null, "rawImageWidth " + rawImageWidth);
-            rawImageHeight = libheif.getImageHeight();
-            rawImageStride = libheif.getStride();            
+            decoded = getImageData(libheif, (int) width, (int) height);
+            imageData = ByteBuffer.wrap(decoded.pixels());
+            LOG.log(Level.FINE, "Raw loading took: {0} ms", System.currentTimeMillis() - start);
+            updateImageProgress(lastPercentDone+1);
+            rawImageWidth = decoded.width();
+            rawImageHeight = decoded.height();
+            LOG.log(Level.FINEST, "raw image {0}x{1}", new Object[]{rawImageWidth, rawImageHeight});
             int[] widthHeight = ImageTools.computeDimensions(rawImageWidth, rawImageHeight, (int)width, (int)height, preserveAspectRatio);
             width = widthHeight[0];
             height = widthHeight[1];
             updateImageProgress(lastPercentDone+1);
         } catch (IOException e) {
-            Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.SEVERE, null, e);
+            LOG.log(Level.SEVERE, e.getMessage(), e);
             throw e;
         } catch (Throwable et) {
-            Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.SEVERE, null, et);
+            LOG.log(Level.SEVERE, et.getMessage(), et);
             throw new IOException(et);
         } finally {
-            Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.FINEST, null, "Unlock native access...");
+            LOG.log(Level.FINEST, "Unlock native access...");
             accessLock.unlock();
             dispose();
-            Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.FINEST, null, "Unlock native access...finished");
+            LOG.log(Level.FINEST, "Unlock native access...finished");
         }
-        Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.FINEST, null, "locked 2: " + accessLock.isLocked());
+        LOG.log(Level.FINEST, "locked 2: " + accessLock.isLocked());
 
         if (imageData == null) {
-            Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.SEVERE, null, "Error decompressing HEIF/AVIF Image stream!");
+            LOG.log(Level.SEVERE, "Error decompressing HEIF/AVIF Image stream!");
             throw new IOException("Error decompressing HEIF/AVIF Image stream!");
         }
 
@@ -119,19 +121,19 @@ public class HEIFImageLoader extends ImageLoaderImpl {
         updateImageProgress(lastPercentDone+1);
 
         if (rawImageWidth != width || rawImageHeight != height) {            
-            imageData = ImageTools.scaleImage(imageData, rawImageWidth, rawImageHeight, libheif.getNumBands(), (int)width, (int)height, smooth);            
+            imageData = ImageTools.scaleImage(imageData, rawImageWidth, rawImageHeight, decoded.bytesPerPixel(), (int)width, (int)height, smooth);            
         }
         updateImageProgress(lastPercentDone+1);
-        rawImageStride = (int)width * libheif.getNumBands();
-        Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.FINEST, null, "Creating image frame...");                
-        ImageFrame createImageFrame = new ImageFrame(ImageStorage.ImageType.RGBA, imageData, (int)width,
+        rawImageStride = (int)width * decoded.bytesPerPixel();
+        LOG.log(Level.FINEST, "Creating image frame...");                
+        ImageFrame createImageFrame = new ImageFrame(decoded.alpha() ? ImageStorage.ImageType.RGBA : ImageStorage.ImageType.RGB, imageData, (int)width,
                 (int)height, rawImageStride, imagePixelScale, md);
-        Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.FINEST, null, "Creating image frame...finished");
+        LOG.log(Level.FINEST, "Creating image frame...finished");
         /*updateImageProgress(lastPercentDone+1);
-        Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.FINEST, null, "Creating image frame...");                
+        LOG.log(Level.FINEST, "Creating image frame...");                
         ImageFrame createImageFrame = new FixedPixelDensityImageFrame(ImageStorage.ImageType.RGBA, imageData, rawImageWidth,
                 rawImageHeight, libheif.getStride(), null, getPixelScale(), md);
-        Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.FINEST, null, "Creating image frame...finished");
+        LOG.log(Level.FINEST, "Creating image frame...finished");
         updateImageProgress(100f);*/
         return createImageFrame;
     }
@@ -160,20 +162,17 @@ public class HEIFImageLoader extends ImageLoaderImpl {
      * @return ByteBuffer of the read image
      * @throws IOException if the input stream cannot be read
      */
-    private synchronized ByteBuffer getImageData(LibheifImage libheif) throws IOException {
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        int nRead;
-        byte[] datab = new byte[1024];
+    /**
+     * Decodes the image: RGB if it has no alpha channel, otherwise RGBA. If a
+     * size is requested and the file contains a thumbnail at least that large,
+     * the thumbnail is decoded instead of the full image.
+     */
+    private synchronized DecodedImage<byte[]> getImageData(LibheifImage libheif, int requestedWidth, int requestedHeight) throws IOException {
         long reading = System.currentTimeMillis();
-        while ((nRead = input.read(datab, 0, datab.length)) != -1) {
-            buffer.write(datab, 0, nRead);
-        }
-        buffer.flush();
-        byte[] targetArray = buffer.toByteArray();
-        byte[] raw = libheif.readPixelDataFromStream(targetArray);
-        double diff = (System.currentTimeMillis() - reading) / 1000;
-        Logger.getLogger(HEIFImageLoader.class.getName()).log(Level.FINE, null, "Raw convert took: " + diff + "s");        
-        return ByteBuffer.wrap(raw);
+        byte[] targetArray = input.readAllBytes();
+        DecodedImage<byte[]> decoded = libheif.decodeBytes(targetArray, 0, requestedWidth, requestedHeight);
+        LOG.log(Level.FINE, "Raw convert took: {0} ms (thumbnail: {1})", new Object[]{System.currentTimeMillis() - reading, decoded.thumbnail()});
+        return decoded;
     }
 
     /**

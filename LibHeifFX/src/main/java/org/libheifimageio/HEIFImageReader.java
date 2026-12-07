@@ -5,8 +5,8 @@ import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.Collections;
 import java.util.Iterator;
+import java.util.List;
 import javax.imageio.IIOException;
 import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
@@ -14,23 +14,35 @@ import javax.imageio.ImageTypeSpecifier;
 import javax.imageio.metadata.IIOMetadata;
 import javax.imageio.spi.ImageReaderSpi;
 import javax.imageio.stream.ImageInputStream;
+import org.libheifjava.DecodedImage;
+import org.libheifjava.HeifDecodingListener;
+import org.libheifjava.HeifException;
+import org.libheifjava.HeifFile;
+import org.libheifjava.HeifImageInfo;
 import org.libheifjava.LibheifImage;
 
 /**
- * ImageIO reader for HEIF/HEIC/AVIF images. Decodes the primary image with
- * libheif into a {@link BufferedImage} of type TYPE_INT_ARGB.
+ * ImageIO reader for HEIF/HEIC/AVIF images. Decodes the images with libheif
+ * into a {@link BufferedImage} of type TYPE_INT_ARGB (images with alpha
+ * channel) or TYPE_INT_RGB.
  * <p>
- * Supported: source region and source subsampling of {@link ImageReadParam}.
- * Not supported: image sequences/thumbnails (only the primary image, index 0)
- * and ImageIO metadata (use {@link LibheifImage#getMetaData()}).
+ * Supported: all top level images of a file (index 0 = primary image),
+ * thumbnails, source region and source subsampling of {@link ImageReadParam},
+ * progress and {@link #abort()} (per tile of grid images).
+ * Pixels are converted to sRGB if the image has an ICC profile (see
+ * {@link LibheifImage#setConvertToSrgb(boolean)}).
+ * Not supported: ImageIO metadata (use {@link LibheifImage#getMetaData()},
+ * {@link LibheifImage#readExif(byte[])}).
  *
  * @author Clemens Lanthaler
  */
 public class HEIFImageReader extends ImageReader {
 
-    private int[] pixels;
-    private int width = -1;
-    private int height = -1;
+    /** the opened file (container parsed once) until the input changes */
+    private HeifFile heifFile;
+    /** decoded pixels of the image index {@link #decodedIndex} */
+    private DecodedImage<int[]> decoded;
+    private int decodedIndex = -1;
 
     public HEIFImageReader(ImageReaderSpi originatingProvider) {
         super(originatingProvider);
@@ -54,24 +66,21 @@ public class HEIFImageReader extends ImageReader {
     }
 
     private void resetDecoded() {
-        pixels = null;
-        width = -1;
-        height = -1;
-    }
-
-    private void checkIndex(int imageIndex) {
-        if (imageIndex != 0) {
-            throw new IndexOutOfBoundsException("Only the primary image (index 0) is supported, got " + imageIndex);
+        if (heifFile != null) {
+            heifFile.close();
+            heifFile = null;
         }
+        decoded = null;
+        decodedIndex = -1;
     }
 
     /**
-     * Reads the whole stream and decodes it once; the result is cached until
-     * the input changes.
+     * Reads the whole stream once and opens it with libheif; kept until the
+     * input changes.
      */
-    private void decode() throws IOException {
-        if (pixels != null) {
-            return;
+    private HeifFile heifFile() throws IOException {
+        if (heifFile != null) {
+            return heifFile;
         }
         if (!(input instanceof ImageInputStream stream)) {
             throw new IllegalStateException("Input not set or not an ImageInputStream");
@@ -83,39 +92,102 @@ public class HEIFImageReader extends ImageReader {
         while ((n = stream.read(chunk)) != -1) {
             buffer.write(chunk, 0, n);
         }
-        LibheifImage libheif = new LibheifImage();
         try {
-            pixels = libheif.readArgbPixelDataFromBytes(buffer.toByteArray());
+            heifFile = HeifFile.open(buffer.toByteArray());
         } catch (IOException ex) {
-            throw new IIOException("Cannot decode HEIF/AVIF image: " + ex.getMessage(), ex);
+            throw wrap("Cannot read HEIF/AVIF image: ", ex);
         }
-        width = libheif.getImageWidth();
-        height = libheif.getImageHeight();
+        return heifFile;
+    }
+
+    private static IIOException wrap(String text, IOException ex) {
+        return ex instanceof IIOException iio ? iio : new IIOException(text + ex.getMessage(), ex);
+    }
+
+    /**
+     * Reads the image information from the container without decoding the
+     * pixels (fast path for getWidth/getHeight/getNumImages).
+     */
+    private HeifImageInfo info(int imageIndex) throws IOException {
+        HeifFile file = heifFile();
+        try {
+            return file.info(imageIndex);
+        } catch (IOException ex) {
+            throw wrap("Cannot read HEIF/AVIF image: ", ex);
+        }
+    }
+
+    private HeifImageInfo thumbnailInfo(int imageIndex, int thumbnailIndex) throws IOException {
+        List<HeifImageInfo> thumbnails = info(imageIndex).thumbnails();
+        if (thumbnailIndex < 0 || thumbnailIndex >= thumbnails.size()) {
+            throw new IndexOutOfBoundsException("thumbnailIndex " + thumbnailIndex + " not in [0, " + thumbnails.size() + ")");
+        }
+        return thumbnails.get(thumbnailIndex);
+    }
+
+    /**
+     * Decodes an image or thumbnail; progress is reported from 0 to 90%,
+     * {@link #abort()} cancels the decoding.
+     *
+     * @return the decoded image or null if aborted
+     */
+    private DecodedImage<int[]> decode(int imageIndex, int thumbnailIndex) throws IOException {
+        if (thumbnailIndex < 0 && decoded != null && decodedIndex == imageIndex) {
+            return decoded;
+        }
+        HeifFile file = heifFile();
+        file.setDecodingListener(new HeifDecodingListener() {
+            @Override
+            public void progress(int done, int total) {
+                if (total > 0 && thumbnailIndex < 0) {
+                    processImageProgress(90f * done / total);
+                }
+            }
+
+            @Override
+            public boolean isCanceled() {
+                return abortRequested();
+            }
+        });
+        try {
+            DecodedImage<int[]> result = file.decodeThumbnailArgb(imageIndex, thumbnailIndex);
+            if (thumbnailIndex < 0) {
+                decoded = result;
+                decodedIndex = imageIndex;
+            }
+            return result;
+        } catch (HeifException ex) {
+            if (ex.getErrorCode() == HeifException.CANCELED) {
+                return null;
+            }
+            throw wrap("Cannot decode HEIF/AVIF image: ", ex);
+        } catch (IOException ex) {
+            throw wrap("Cannot decode HEIF/AVIF image: ", ex);
+        }
+    }
+
+    private static int imageType(HeifImageInfo info) {
+        return info.hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB;
     }
 
     @Override
     public int getNumImages(boolean allowSearch) throws IOException {
-        return 1;
+        return Math.max(1, heifFile().getNumberOfImages());
     }
 
     @Override
     public int getWidth(int imageIndex) throws IOException {
-        checkIndex(imageIndex);
-        decode();
-        return width;
+        return info(imageIndex).width();
     }
 
     @Override
     public int getHeight(int imageIndex) throws IOException {
-        checkIndex(imageIndex);
-        decode();
-        return height;
+        return info(imageIndex).height();
     }
 
     @Override
     public Iterator<ImageTypeSpecifier> getImageTypes(int imageIndex) throws IOException {
-        checkIndex(imageIndex);
-        return Collections.singletonList(ImageTypeSpecifier.createFromBufferedImageType(BufferedImage.TYPE_INT_ARGB)).iterator();
+        return List.of(ImageTypeSpecifier.createFromBufferedImageType(imageType(info(imageIndex)))).iterator();
     }
 
     @Override
@@ -125,16 +197,59 @@ public class HEIFImageReader extends ImageReader {
 
     @Override
     public IIOMetadata getImageMetadata(int imageIndex) {
-        checkIndex(imageIndex);
         return null;
     }
 
     @Override
+    public boolean readerSupportsThumbnails() {
+        return true;
+    }
+
+    @Override
+    public int getNumThumbnails(int imageIndex) throws IOException {
+        return info(imageIndex).numberOfThumbnails();
+    }
+
+    @Override
+    public int getThumbnailWidth(int imageIndex, int thumbnailIndex) throws IOException {
+        return thumbnailInfo(imageIndex, thumbnailIndex).width();
+    }
+
+    @Override
+    public int getThumbnailHeight(int imageIndex, int thumbnailIndex) throws IOException {
+        return thumbnailInfo(imageIndex, thumbnailIndex).height();
+    }
+
+    @Override
+    public BufferedImage readThumbnail(int imageIndex, int thumbnailIndex) throws IOException {
+        HeifImageInfo thumbInfo = thumbnailInfo(imageIndex, thumbnailIndex);
+        clearAbortRequest();
+        processThumbnailStarted(imageIndex, thumbnailIndex);
+        DecodedImage<int[]> thumb = decode(imageIndex, thumbnailIndex);
+        if (thumb == null) {
+            processReadAborted();
+            return null;
+        }
+        BufferedImage image = new BufferedImage(thumb.width(), thumb.height(), imageType(thumbInfo));
+        int[] dest = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+        System.arraycopy(thumb.pixels(), 0, dest, 0, dest.length);
+        processThumbnailComplete();
+        return image;
+    }
+
+    @Override
     public BufferedImage read(int imageIndex, ImageReadParam param) throws IOException {
-        checkIndex(imageIndex);
+        HeifImageInfo info = info(imageIndex);
         clearAbortRequest();
         processImageStarted(imageIndex);
-        decode();
+        DecodedImage<int[]> image = decode(imageIndex, -1);
+        if (image == null) {
+            processReadAborted();
+            return null;
+        }
+        int width = image.width();
+        int height = image.height();
+        int[] pixels = image.pixels();
 
         Rectangle region = new Rectangle(0, 0, width, height);
         int xSub = 1;
@@ -156,12 +271,12 @@ public class HEIFImageReader extends ImageReader {
         int outW = (region.width + xSub - 1) / xSub;
         int outH = (region.height + ySub - 1) / ySub;
 
-        BufferedImage image = new BufferedImage(outW, outH, BufferedImage.TYPE_INT_ARGB);
-        int[] dest = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+        BufferedImage result = new BufferedImage(outW, outH, imageType(info));
+        int[] dest = ((DataBufferInt) result.getRaster().getDataBuffer()).getData();
         for (int y = 0; y < outH; y++) {
             if (abortRequested()) {
                 processReadAborted();
-                return image;
+                return result;
             }
             int srcRow = (region.y + y * ySub) * width + region.x;
             if (xSub == 1) {
@@ -172,10 +287,10 @@ public class HEIFImageReader extends ImageReader {
                 }
             }
             if ((y & 63) == 0) {
-                processImageProgress(100f * y / outH);
+                processImageProgress(90f + 10f * y / outH);
             }
         }
         processImageComplete();
-        return image;
+        return result;
     }
 }

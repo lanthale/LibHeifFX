@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>org.libheiffx</groupId>
     <artifactId>LibHeifFX</artifactId>
-    <version>1.4.0</version>
+    <version>1.4.1</version>
     
     <name>LibHeifFX</name>
     <description>HEIF/HEIC/AVIF support based on the native lib libheif: as JavaFX image format provider (org.libheiffx) and as ImageIO plugin (org.libheifimageio)</description>
