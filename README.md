@@ -29,7 +29,7 @@ HDR images (PQ/HLG) are delivered without tone mapping, HDR gain maps are delive
 [![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://www.paypal.com/donate/?hosted_button_id=CXWX6CAQ5MMV4)
 
 **JDK 25 or later is required since v1.4.0** (JavaFX 25 or later only if you use the JavaFX loader). The lib uses the Foreign Function & Memory API (FFM),
-which is final since JDK 22 (JEP 454): no `--enable-preview` is needed.
+which is final since JDK 22 (JEP 454).
 
 **JDK 25 and JavaFX 25 is required for v1.3.1** because of the foreign linker API usage and important changes (Windows) for threading happenend in Panama in JDK21
 
@@ -122,21 +122,27 @@ Gradle and other build tools do not evaluate Maven profiles: there the classifie
 
      `HEIFImageLoaderFactory.install();`  
 
-- and add the following lines to your java config for JDK18:
+- and add the following JVM options.
+
+  **JDK 25 or later (v1.4.0 and later):**
+
 ```
---add-modules jdk.incubator.foreign --enable-native-access=org.libheiffx  
---add-exports=javafx.graphics/com.sun.javafx.iio=org.libheiffx 
+--enable-native-access=org.libheiffx,javafx.graphics
+--add-exports=javafx.graphics/com.sun.javafx.iio=org.libheiffx
 --add-exports=javafx.graphics/com.sun.javafx.iio.common=org.libheiffx
 ```
 
-- add the following lines to your java config for JDK 25 or later (no `--enable-preview`, the FFM API is final since JDK 22):
+  On the class path use `ALL-UNNAMED` instead of `org.libheiffx`.
+  The Foreign Function & Memory API is final since JDK 22, a preview flag is not needed anymore.
+  Without `--enable-native-access` the JVM currently only prints a warning (JEP 472); future JDKs will block the native calls.
+
+  **JDK 18 (up to v1.1.9):**
+
 ```
---enable-native-access=org.libheiffx,javafx.graphics
---add-exports=javafx.graphics/com.sun.javafx.iio=org.libheiffx 
+--add-modules jdk.incubator.foreign --enable-native-access=org.libheiffx
+--add-exports=javafx.graphics/com.sun.javafx.iio=org.libheiffx
 --add-exports=javafx.graphics/com.sun.javafx.iio.common=org.libheiffx
 ```
-  On the class path use `--enable-native-access=ALL-UNNAMED` and `...=ALL-UNNAMED` for the exports instead.
-  Without `--enable-native-access` the JVM currently only prints a warning (JEP 472); future JDKs will block the native calls.
 
 - **Module name: org.libheiffx**
 
@@ -444,7 +450,7 @@ java --enable-native-access=org.libheiffx --module-path target/classes -m org.li
 In NetBeans: "Run File" on the class.
 
 ## Steps to create your own build:
-- OpenJDK/Adoptium 25 or later (no `--enable-preview` needed)
+- OpenJDK/Adoptium 25 or later
 - JavaFX is resolved by Maven (no separate installation needed)
 - SET JAVA_HOME variable
 - Execute `mvn clean compile package -f LibHeifFX/pom.xml`; this builds the empty main jar, the platform jars and the jar with the classifier `all`
