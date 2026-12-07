@@ -379,6 +379,9 @@
                         <executions>
                             <execution>
                                 <id>attach-javadocs</id>
+                                <!-- before the (empty) main jar is built: otherwise javadoc takes the
+                                     module name from its manifest (org.libheiffxEmpty) instead of module-info -->
+                                <phase>prepare-package</phase>
                                 <goals>
                                     <goal>jar</goal>
                                 </goals>
