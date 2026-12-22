@@ -2,6 +2,8 @@ module org.libheiffx {
     requires java.se;
     requires java.desktop;
     requires java.logging;
+    // metadata-extractor (automatic module)
+    requires com.drew.metadata;
     // JavaFX is only needed for org.libheiffx (internal JavaFX image loader);
     // the ImageIO plugin (org.libheifimageio) works without JavaFX
     requires static javafx.controls;
